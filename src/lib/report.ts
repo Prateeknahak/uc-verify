@@ -30,6 +30,8 @@ export interface ReportData {
   serviceDateText: string;
   startText: string;
   finishText: string;
+  /** Label/value pairs for the time lines: either Start + Finish, or one "Completed at" line when they're within 5 minutes. */
+  timeRows: [string, string][];
   verifiedAtText?: string;
   warrantyEnd: string;
   warrantyEndText: string;
@@ -53,6 +55,19 @@ const LEAVE_TEXT: Record<LeaveValue, { text: string; tone: Tone }> = {
   partly: { text: 'Partly', tone: 'warn' },
   no: { text: 'No', tone: 'bad' },
 };
+
+const SHORT_SERVICE_MS = 5 * 60 * 1000;
+
+/** If start and finish are within 5 minutes, show one "Completed at" line instead of both times. */
+function timeRows(startedAt?: number, finishedAt?: number): [string, string][] {
+  if (startedAt && finishedAt && Math.abs(finishedAt - startedAt) <= SHORT_SERVICE_MS) {
+    return [['Time', `Completed at ${formatTime(finishedAt)}`]];
+  }
+  return [
+    ['Start', startedAt ? formatTime(startedAt) : 'Not recorded'],
+    ['Finish', finishedAt ? formatTime(finishedAt) : 'Not recorded'],
+  ];
+}
 
 export function buildReport(b: Booking): ReportData {
   const service = getService(b.serviceId);
@@ -107,6 +122,7 @@ export function buildReport(b: Booking): ReportData {
     serviceDateText: formatLong(b.serviceDate),
     startText: b.startedAt ? formatTime(b.startedAt) : 'Not recorded',
     finishText: b.finishedAt ? formatTime(b.finishedAt) : 'Not recorded',
+    timeRows: timeRows(b.startedAt, b.finishedAt),
     verifiedAtText: v?.completedAt ? formatDateTime(v.completedAt) : undefined,
     warrantyEnd,
     warrantyEndText: formatLong(warrantyEnd),
@@ -178,7 +194,7 @@ export function reportEmailHtml(r: ReportData, summary: string): string {
     ['Service', r.serviceName],
     ['Professional', r.proName],
     ['Date', r.serviceDateText],
-    ['Start / finish', `${r.startText} / ${r.finishText}`],
+    ...r.timeRows,
     ['Warranty ends', r.warrantyEndText],
   ];
   if (r.ratings) meta.push(['Your rating', `${r.ratings.overall}/5 overall · Work ${r.ratings.quality}/5 · Professional ${r.ratings.professional}/5`]);

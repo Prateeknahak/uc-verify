@@ -90,8 +90,7 @@ export default function Report() {
     ['Service', report.serviceName],
     ['Professional', report.proName],
     ['Date', formatMedium(report.serviceDate)],
-    ['Start', report.startText],
-    ['Finish', report.finishText],
+    ...report.timeRows,
   ];
 
   let lastSection = '';

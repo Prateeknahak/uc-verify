@@ -34,8 +34,7 @@ export async function downloadReportPdf(r: ReportData, summary: { text: string; 
     ['Service', r.serviceName],
     ['Professional', r.proName],
     ['Date', r.serviceDateText],
-    ['Start time', r.startText],
-    ['Finish time', r.finishText],
+    ...r.timeRows,
     ['Warranty ends', r.warrantyEndText],
   ];
   if (r.verifiedAtText) meta.push(['Checked on', r.verifiedAtText]);

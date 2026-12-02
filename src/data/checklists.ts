@@ -126,7 +126,7 @@ export const checklists: Record<CategoryId, ChecklistItem[]> = {
 export const leaveQuestions = [
   { id: 'pro-punctuality', label: 'Punctuality', hint: 'Arrived on time, or called ahead if late?' },
   { id: 'pro-hygiene', label: 'Appearance & hygiene', hint: 'Clean uniform, gloves or mask where needed?' },
-  { id: 'pro-communication', label: 'Communication', hint: 'Explained what was done and what to watch for?' },
+  { id: 'pro-communication', label: 'Communication', hint: 'Polite, clear and easy to talk to?' },
   { id: 'pro-respect', label: 'Respect for home', hint: 'Covered surfaces, careful with your things?' },
-  { id: 'pro-cleanup', label: 'Area cleaned', hint: 'Left the work area as clean as they found it?' },
+  { id: 'pro-explained', label: 'Explained the work done', hint: 'Told you what was done and what to watch for?' },
 ] as const;
