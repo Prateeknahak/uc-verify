@@ -37,7 +37,6 @@ export async function downloadReportPdf(r: ReportData, summary: { text: string; 
     ...r.timeRows,
     ['Warranty ends', r.warrantyEndText],
   ];
-  if (r.verifiedAtText) meta.push(['Checked on', r.verifiedAtText]);
   if (r.ratings) {
     meta.push(['Overall rating', `${r.ratings.overall} / 5`]);
     meta.push(['Work quality', `${r.ratings.quality} / 5`]);

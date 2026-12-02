@@ -58,15 +58,19 @@ const LEAVE_TEXT: Record<LeaveValue, { text: string; tone: Tone }> = {
 
 const SHORT_SERVICE_MS = 5 * 60 * 1000;
 
-/** If start and finish are within 5 minutes, show one "Completed at" line instead of both times. */
+/**
+ * Time lines for the report. Only recorded times are shown: a self-reported ("Verify a service")
+ * report has none, so it shows just the service date. If start and finish are within 5 minutes,
+ * one "Completed at" line replaces both.
+ */
 function timeRows(startedAt?: number, finishedAt?: number): [string, string][] {
   if (startedAt && finishedAt && Math.abs(finishedAt - startedAt) <= SHORT_SERVICE_MS) {
     return [['Time', `Completed at ${formatTime(finishedAt)}`]];
   }
-  return [
-    ['Start', startedAt ? formatTime(startedAt) : 'Not recorded'],
-    ['Finish', finishedAt ? formatTime(finishedAt) : 'Not recorded'],
-  ];
+  const rows: [string, string][] = [];
+  if (startedAt) rows.push(['Start', formatTime(startedAt)]);
+  if (finishedAt) rows.push(['Finish', formatTime(finishedAt)]);
+  return rows;
 }
 
 export function buildReport(b: Booking): ReportData {
