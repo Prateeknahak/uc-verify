@@ -15,7 +15,7 @@ const TAB_PATHS = new Set(['/', '/bookings', '/reminders', '/account']);
 /** Permanent footer label, on every screen. Bottom nav and sticky CTAs sit just above it. */
 export function PrototypeLabel() {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] border-t border-line bg-[#F6F6F6] px-3 pt-1 pb-[calc(4px+env(safe-area-inset-bottom))] text-center text-[11px] font-medium leading-[14px] text-muted">
+    <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] border-t border-line bg-[#F6F6F6] px-3 pt-1 pb-[calc(4px+env(safe-area-inset-bottom))] text-center text-[11px] font-medium leading-[14px] text-[#5C5C5C]">
       Concept prototype · Not affiliated with Urban Company
     </div>
   );
@@ -34,7 +34,7 @@ function BottomNav() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                cx('tap flex min-h-[60px] flex-col items-center justify-center gap-1 text-[12px] font-medium transition-colors', isActive ? 'text-ink' : 'text-[#8A8A8A]')
+                cx('tap flex min-h-[60px] flex-col items-center justify-center gap-1 text-[12px] font-medium transition-colors', isActive ? 'text-ink' : 'text-[#666666]')
               }
             >
               {({ isActive }) => (
@@ -62,7 +62,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh bg-[#EDEDED]">
-      <div className="relative mx-auto min-h-dvh max-w-[430px] overflow-x-hidden bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.03)]">
+      <div className="relative mx-auto min-h-dvh max-w-[430px] bg-white [overflow-x:clip] shadow-[0_0_0_1px_rgba(0,0,0,0.03)]">
         <main key={location.pathname} className={cx('animate-pageIn', showNav ? 'pb-[96px]' : 'pb-6')}>
           {outlet}
         </main>
