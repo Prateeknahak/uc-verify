@@ -1,0 +1,139 @@
+/**
+ * POST /.netlify/functions/summary
+ * Body: the customer's answers (see summaryPayload in src/lib/report.ts).
+ * Returns { summary, source: 'ai' } or { summary: null, source: 'fallback', reason } so the client
+ * uses its template summary. The Gemini key stays on the server (GEMINI_API_KEY).
+ */
+
+type Answer = 'done' | 'fix' | 'notdone' | 'unanswered';
+
+interface Item {
+  label: string;
+  answer: Answer;
+  fixedOnSpot: boolean;
+  comment: string;
+}
+
+interface Payload {
+  serviceName: string;
+  categoryName?: string;
+  customerName?: string;
+  proName?: string;
+  serviceDate: string;
+  warrantyEnd: string;
+  items: Item[];
+  beforeTheyLeave?: { label: string; answer: string }[];
+  ratings?: { overall: number; quality: number; professional: number; comment: string } | null;
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+
+const clean = (v: unknown, max = 200) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, max).trim();
+
+function buildPrompt(p: Payload): string {
+  const items = p.items.slice(0, 20).map((i) => ({ ...i, label: clean(i.label, 80), comment: clean(i.comment, 160) }));
+  const fmt = (i: Item) => (i.comment ? `${i.label} (customer comment: "${i.comment}")` : i.label);
+  const done = items.filter((i) => i.answer === 'done').map(fmt);
+  const fixFixed = items.filter((i) => i.answer === 'fix' && i.fixedOnSpot).map(fmt);
+  const fixOpen = items.filter((i) => i.answer === 'fix' && !i.fixedOnSpot).map(fmt);
+  const notFixed = items.filter((i) => i.answer === 'notdone' && i.fixedOnSpot).map(fmt);
+  const notOpen = items.filter((i) => i.answer === 'notdone' && !i.fixedOnSpot).map(fmt);
+  const list = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join('\n') : '- (none)');
+  const pro = (p.beforeTheyLeave ?? []).slice(0, 8).map((q) => `- ${clean(q.label, 60)}: ${clean(q.answer, 12)}`).join('\n');
+  const r = p.ratings;
+
+  return `Write a 3-4 sentence plain-English service report for the customer. Only call an item done if its answer is 'done'. Name items that need a fix or weren't done, and note any fixed on the spot. Mention the warranty end date. Friendly, factual, no marketing.
+
+Strict rules:
+- Use only the facts below. Do not invent details, prices, offers or next steps.
+- Items under "NEEDS A FIX" or "NOT DONE" must never be described as done or completed. If they were fixed on the spot, say they were flagged and then fixed on the spot, as reported by the customer.
+- Address the customer as "you". Plain text only: no markdown, no bullet points, no emoji, no greeting or sign-off.
+
+Service: ${clean(p.serviceName, 80)}${p.categoryName ? ` (${clean(p.categoryName, 60)})` : ''}
+Service date: ${clean(p.serviceDate, 40)}
+Warranty end date: ${clean(p.warrantyEnd, 40)}
+Professional: ${clean(p.proName, 40) || 'not given'}
+
+DONE PROPERLY (answer 'done'):
+${list(done)}
+
+NEEDS A FIX, then fixed on the spot:
+${list(fixFixed)}
+
+NEEDS A FIX, still open:
+${list(fixOpen)}
+
+NOT DONE, then fixed on the spot:
+${list(notFixed)}
+
+NOT DONE, still open:
+${list(notOpen)}
+
+About the professional (Yes / Partly / No):
+${pro || '- (not answered)'}
+
+Ratings: ${r ? `overall ${r.overall}/5, work quality ${r.quality || 'not rated'}/5, professional ${r.professional || 'not rated'}/5` : 'not given'}`;
+}
+
+async function callGemini(model: string, key: string, prompt: string, timeoutMs: number): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const generationConfig: Record<string, unknown> = { temperature: 0.2, maxOutputTokens: 320 };
+    if (/2\.5/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`Gemini ${model} HTTP ${res.status}`);
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('').trim();
+    if (!text) throw new Error(`Gemini ${model} returned no text`);
+    return text.replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export default async (req: Request): Promise<Response> => {
+  if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
+
+  let payload: Payload;
+  try {
+    const raw = await req.text();
+    if (raw.length > 20000) return json({ summary: null, source: 'fallback', reason: 'payload too large' }, 413);
+    payload = JSON.parse(raw) as Payload;
+    if (!payload || !Array.isArray(payload.items) || !payload.serviceName) throw new Error('bad payload');
+  } catch {
+    return json({ summary: null, source: 'fallback', reason: 'invalid request' }, 400);
+  }
+
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return json({ summary: null, source: 'fallback', reason: 'GEMINI_API_KEY not set' });
+
+  const models = [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'].filter(
+    (m, i, a): m is string => !!m && a.indexOf(m) === i,
+  );
+  const prompt = buildPrompt(payload);
+  const deadline = Date.now() + 9000;
+  const errors: string[] = [];
+
+  for (const model of models) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1500) break;
+    try {
+      const summary = await callGemini(model, key, prompt, Math.min(7000, remaining));
+      return json({ summary, source: 'ai', model });
+    } catch (e) {
+      errors.push((e as Error).message);
+    }
+  }
+  console.error('summary fallback:', errors.join(' | '));
+  return json({ summary: null, source: 'fallback', reason: 'AI call failed' });
+};
