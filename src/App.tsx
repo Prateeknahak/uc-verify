@@ -12,11 +12,16 @@ import Close, { Done } from './screens/Close';
 import { ServiceList, ServiceDetails, Slot } from './screens/BookFlow';
 import { AddressScreen, Summary, Booked, BookingDetail, InProgress } from './screens/BookFlow2';
 import { Bookings, Reminders, Account } from './screens/Tabs';
+import { Welcome, SignUp, Otp } from './screens/Auth';
+import EditReport from './screens/EditReport';
 
 const router = createBrowserRouter([
   {
     element: <AppShell />,
     children: [
+      { path: '/welcome', element: <Welcome /> },
+      { path: '/signup', element: <SignUp /> },
+      { path: '/otp', element: <Otp /> },
       { path: '/', element: <Home /> },
       { path: '/bookings', element: <Bookings /> },
       { path: '/reminders', element: <Reminders /> },
@@ -36,7 +41,9 @@ const router = createBrowserRouter([
       { path: '/v/:id/intro', element: <Intro /> },
       { path: '/v/:id/check', element: <Checklist /> },
       { path: '/v/:id/rate', element: <Rating /> },
+      { path: '/v/:id/review', element: <Report mode="review" /> },
       { path: '/v/:id/report', element: <Report /> },
+      { path: '/v/:id/edit', element: <EditReport /> },
       { path: '/v/:id/reminder', element: <Reminder /> },
       { path: '/v/:id/close', element: <Close /> },
       { path: '/v/:id/done', element: <Done /> },

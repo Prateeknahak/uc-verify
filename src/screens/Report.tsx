@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Download, Loader2, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Download, Loader2, PencilLine, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { useBooking, useStore } from '../store/useStore';
-import { buildReport, reportEmailHtml, templateSummary, type Tone } from '../lib/report';
+import { buildReport, currentSummary, reportEmailHtml, templateSummary, type Tone } from '../lib/report';
 import { fetchSummary } from '../lib/summary';
 import { formatMedium } from '../lib/dates';
 import { Button, Card, DemoTag, Skeleton, StickyCTA, TopBar, cx } from '../components/ui';
@@ -16,8 +16,12 @@ const TONE_CLS: Record<Tone, string> = {
   neutral: 'text-muted',
 };
 
-/** S12 */
-export default function Report() {
+/**
+ * S12. In "review" mode (right after generating) it asks whether to change anything before the email step;
+ * in "final" mode it shows the email and PDF actions.
+ */
+export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }) {
+  const review = mode === 'review';
   const { id } = useParams();
   const booking = useBooking(id);
   const navigate = useNavigate();
@@ -28,20 +32,22 @@ export default function Report() {
   const [pdfError, setPdfError] = useState('');
 
   const report = useMemo(() => (booking ? buildReport(booking) : undefined), [booking]);
-  const summary = booking?.verification?.summary;
+  // Only a summary written for the current answers is ever shown, emailed or put in the PDF.
+  const summary = booking ? currentSummary(booking) : undefined;
   const verified = booking?.verification?.status === 'verified';
+  const rev = booking?.verification?.rev ?? 0;
 
   useEffect(() => {
     if (!booking || !report || !verified || summary) return;
     let cancelled = false;
-    fetchSummary(report).then((s) => {
+    fetchSummary(report, rev).then((s) => {
       if (!cancelled) setSummary(booking.id, s);
     });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booking?.id, verified, !!summary]);
+  }, [booking?.id, verified, rev, !!summary]);
 
   if (!booking || !report) return <NotFound what="report" />;
   if (!verified) {
@@ -94,12 +100,37 @@ export default function Report() {
   ];
 
   let lastSection = '';
+  const editHref = `/v/${booking.id}/edit?from=${review ? 'review' : 'report'}`;
+  const emailStale = !!(booking.email && booking.verification?.editedAt && booking.email.at < booking.verification.editedAt);
 
   return (
     <div className="pb-28">
-      <TopBar title="Your service report" fallback="/bookings" />
+      <TopBar
+        title={review ? 'Review your report' : 'Your service report'}
+        fallback={review ? `/v/${booking.id}/rate` : '/bookings'}
+        right={
+          !review && (
+            <Link to={editHref} className="tap inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-[14px] font-semibold text-brand hover:bg-brand-soft">
+              <PencilLine size={16} /> Edit
+            </Link>
+          )
+        }
+      />
       <div className="space-y-4 px-4 pt-4">
         {booking.kind === 'demo' && <DemoTag />}
+
+        {review && (
+          <div className="rounded-card bg-brand-soft p-4">
+            <p className="text-[17px] font-bold leading-snug">Want to change anything before we send it?</p>
+            <p className="mt-1 text-[14px] text-[#4A4A4A]">Your report is ready. Check it below, then edit it or carry on to email it.</p>
+          </div>
+        )}
+
+        {booking.verification?.editedAt && report.editedText && (
+          <p className="inline-flex items-center gap-1.5 rounded-md bg-[#FEF6DC] px-2 py-1 text-[12px] font-semibold text-warn">
+            <PencilLine size={12} /> Edited · {report.editedText}
+          </p>
+        )}
 
         {/* Booking block */}
         <Card className="overflow-hidden">
@@ -111,7 +142,7 @@ export default function Report() {
             {meta.map(([k, v]) => (
               <div key={k} className="min-w-0">
                 <dt className="text-[12px] text-muted">{k}</dt>
-                <dd className="truncate text-[14px] font-semibold">{v}</dd>
+                <dd className="break-words text-[14px] font-semibold">{v}</dd>
               </div>
             ))}
           </dl>
@@ -223,9 +254,15 @@ export default function Report() {
           </Card>
         )}
 
-        {/* Actions */}
+        {/* Actions (after the review step) */}
+        {!review && (
         <Card className="p-4">
           <p className="mb-3 text-[15px] font-bold">Keep a copy</p>
+          {emailStale && (
+            <p className="mb-3 rounded-xl bg-[#FEF6DC] px-3 py-2 text-[13px] text-warn">
+              The last email was sent before your latest edit. Send it again to share the updated report.
+            </p>
+          )}
           <EmailBox
             idPrefix="report"
             initialEmail={booking.email?.to ?? profileEmail}
@@ -243,12 +280,24 @@ export default function Report() {
           </Button>
           {pdfError && <p className="mt-2 text-[13px] text-[#B91C1C]">{pdfError}</p>}
         </Card>
+        )}
       </div>
 
       <StickyCTA>
-        <Button block onClick={next}>
-          {closed ? 'Back to bookings' : booking.reminder ? 'Continue to close' : 'Next: set a reminder'}
-        </Button>
+        {review ? (
+          <>
+            <Button variant="outline" className="flex-1 whitespace-nowrap !px-3" onClick={() => navigate(editHref)}>
+              <PencilLine size={18} /> Edit report
+            </Button>
+            <Button className="flex-1 whitespace-nowrap !px-3" onClick={() => navigate(`/v/${booking.id}/report`)}>
+              Looks good, skip
+            </Button>
+          </>
+        ) : (
+          <Button block onClick={next}>
+            {closed ? 'Back to bookings' : booking.reminder ? 'Continue to close' : 'Next: set a reminder'}
+          </Button>
+        )}
       </StickyCTA>
     </div>
   );

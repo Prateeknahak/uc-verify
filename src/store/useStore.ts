@@ -10,6 +10,7 @@ import type {
   Profile,
   Ratings,
   Reminder,
+  Session,
   SummaryResult,
 } from './types';
 
@@ -23,7 +24,17 @@ const SAMPLE_ADDRESS: Address = {
   sample: true,
 };
 
+/** Sign-up values while moving between the number and OTP screens, plus the history index where the flow began. */
+interface SignupDraft {
+  name: string;
+  phone: string;
+  startIdx?: number;
+}
+
 interface State {
+  session: Session | null;
+  /** Sign-up form values while moving between the number and OTP screens. Not persisted. */
+  signupDraft: SignupDraft;
   profile: Profile;
   bookings: Record<string, Booking>;
   bookingOrder: string[];
@@ -32,6 +43,11 @@ interface State {
   draft: DemoDraft;
 
   setProfile: (p: Partial<Profile>) => void;
+  setSignupDraft: (d: Partial<SignupDraft>) => void;
+  login: (name: string, phone: string) => void;
+  continueAsGuest: () => void;
+  logout: () => void;
+  saveEdit: (id: string, data: { answers: Record<string, ItemAnswer>; leave: Record<string, LeaveValue>; ratings: Ratings }) => void;
   addBooking: (b: Booking) => void;
   updateBooking: (id: string, patch: Partial<Booking>) => void;
   removeBooking: (id: string) => void;
@@ -57,7 +73,11 @@ interface State {
   clearAll: () => void;
 }
 
+const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? '';
+
 const initial = {
+  session: null as Session | null,
+  signupDraft: { name: '', phone: '' } as SignupDraft,
   profile: { name: '', email: '' },
   bookings: {} as Record<string, Booking>,
   bookingOrder: [] as string[],
@@ -76,6 +96,40 @@ export const useStore = create<State>()(
         ...initial,
 
         setProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
+
+        setSignupDraft: (d) => set((s) => ({ signupDraft: { ...s.signupDraft, ...d } })),
+
+        login: (name, phone) =>
+          set((s) => ({
+            session: { kind: 'user', name: name.trim(), phone, since: Date.now() },
+            profile: { ...s.profile, name: firstName(name) },
+            signupDraft: { name: '', phone: '' },
+          })),
+
+        continueAsGuest: () => set({ session: { kind: 'guest' }, signupDraft: { name: '', phone: '' } }),
+
+        // Bookings, reports and reminders stay on the phone; personal details are cleared.
+        logout: () => set({ session: null, profile: { name: '', email: '' }, signupDraft: { name: '', phone: '' } }),
+
+        saveEdit: (id, { answers, leave, ratings }) =>
+          patchBooking(id, (b) => {
+            if (!b.verification) return b;
+            const clean: Record<string, ItemAnswer> = {};
+            for (const [k, a] of Object.entries(answers)) clean[k] = a.value === 'done' ? { ...a, fixedOnSpot: false } : a;
+            return {
+              ...b,
+              verification: {
+                ...b.verification,
+                status: 'verified',
+                answers: clean,
+                leave,
+                ratings,
+                editedAt: Date.now(),
+                rev: (b.verification.rev ?? 0) + 1,
+                summary: undefined,
+              },
+            };
+          }),
 
         addBooking: (b) =>
           set((s) => ({
@@ -109,23 +163,25 @@ export const useStore = create<State>()(
             if (next.value === 'done') {
               next.fixedOnSpot = false;
             }
-            return { ...b, verification: { ...v, summary: undefined, answers: { ...v.answers, [itemId]: next } } };
+            return { ...b, verification: { ...v, summary: undefined, rev: (v.rev ?? 0) + 1, answers: { ...v.answers, [itemId]: next } } };
           }),
 
         setLeave: (id, qId, value) =>
           patchBooking(id, (b) => {
             const v = b.verification ?? { status: 'in_progress' as const, answers: {}, leave: {} };
-            return { ...b, verification: { ...v, summary: undefined, leave: { ...v.leave, [qId]: value } } };
+            return { ...b, verification: { ...v, summary: undefined, rev: (v.rev ?? 0) + 1, leave: { ...v.leave, [qId]: value } } };
           }),
 
         fillVerification: (id, answers, leave, ratings) =>
           patchBooking(id, (b) => ({
             ...b,
-            verification: { status: 'in_progress', answers, leave, ratings },
+            verification: { status: 'in_progress', answers, leave, ratings, rev: (b.verification?.rev ?? 0) + 1 },
           })),
 
         setRatings: (id, ratings) =>
-          patchBooking(id, (b) => (b.verification ? { ...b, verification: { ...b.verification, ratings, summary: undefined } } : b)),
+          patchBooking(id, (b) =>
+            b.verification ? { ...b, verification: { ...b.verification, ratings, summary: undefined, rev: (b.verification.rev ?? 0) + 1 } } : b,
+          ),
 
         completeVerification: (id) =>
           patchBooking(id, (b) =>
@@ -145,8 +201,11 @@ export const useStore = create<State>()(
             verification: { status: 'skipped', answers: {}, leave: {} },
           })),
 
+        // Ignore a summary that was requested for an older revision of the answers.
         setSummary: (id, summary) =>
-          patchBooking(id, (b) => (b.verification ? { ...b, verification: { ...b.verification, summary } } : b)),
+          patchBooking(id, (b) =>
+            b.verification && (summary.rev ?? 0) === (b.verification.rev ?? 0) ? { ...b, verification: { ...b.verification, summary } } : b,
+          ),
 
         setEmailStatus: (id, status) => {
           patchBooking(id, (b) => ({ ...b, email: status }));
@@ -201,6 +260,7 @@ export const useStore = create<State>()(
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
+        session: s.session,
         profile: s.profile,
         bookings: s.bookings,
         bookingOrder: s.bookingOrder,

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, Clock, MapPin, Plus, UserRound, Wrench, ChevronRight } from 'lucide-react';
 import { getCategory, getChecklist, getService } from '../data/catalog';
 import { useBooking, useStore } from '../store/useStore';
 import type { Address as AddressT } from '../store/types';
 import { formatLong, formatTime, todayISO } from '../lib/dates';
 import { demoBookingId, randomCode } from '../lib/ids';
-import { Button, Card, DemoTag, Field, IconTile, StickyCTA, TopBar, cx, inputCls } from '../components/ui';
+import { BackButton, Button, Card, DemoTag, Field, IconTile, StickyCTA, TopBar, cx, inputCls } from '../components/ui';
 import NotFound from '../components/NotFound';
 import { rupees } from './BookFlow';
 
@@ -27,7 +27,8 @@ export function AddressScreen() {
   const [form, setForm] = useState({ flat: '', building: '', street: '', landmark: '', instructions: '' });
   const [touched, setTouched] = useState(false);
 
-  if (!draft.serviceId || !draft.date) return <NotFound what="booking in progress" />;
+  // Reached by the back gesture after a booking was confirmed (draft cleared): go Home instead of a dead end.
+  if (!draft.serviceId || !draft.date) return <Navigate to="/" replace />;
 
   const errors = {
     flat: !form.flat.trim() ? 'Enter your flat or house number' : '',
@@ -152,7 +153,7 @@ export function Summary() {
 
   const service = getService(draft.serviceId ?? '');
   const address = addresses.find((a) => a.id === draft.addressId);
-  if (!service || !draft.date || !draft.time || !address) return <NotFound what="booking in progress" />;
+  if (!service || !draft.date || !draft.time || !address) return <Navigate to="/" replace />;
   const category = getCategory(service.categoryId)!;
   const taxes = taxesFor(service.price);
   const total = service.price + taxes;
@@ -254,10 +255,15 @@ export function Summary() {
 /** Success after confirming a demo booking. */
 export function Booked() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const booking = useBooking(id);
   if (!booking) return <NotFound what="booking" />;
   return (
-    <div className="flex min-h-[calc(100dvh-24px)] flex-col px-6 pb-10 pt-16">
+    <div className="flex min-h-[calc(100dvh-24px)] flex-col px-6 pb-10 pt-2">
+      <div className="-mx-2">
+        <BackButton onClick={() => navigate('/', { replace: true })} />
+      </div>
+      <div className="h-8" />
       <div className="flex flex-1 flex-col items-center text-center">
         <span className="inline-flex h-24 w-24 animate-fadeIn items-center justify-center rounded-full bg-[#ECF8F0] text-[#15803D]">
           <CheckCircle2 size={52} strokeWidth={1.8} />

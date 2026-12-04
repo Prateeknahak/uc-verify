@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Check, ShieldCheck, Star, UserRound, Zap, RotateCcw, Receipt } from 'lucide-react';
 import { getCategory, getChecklist, getService, samplePros, servicesFor, WARRANTY_DAYS, type Service } from '../data/catalog';
 import { useStore } from '../store/useStore';
@@ -216,7 +216,7 @@ export function Slot() {
   const [date, setDate] = useState<string | undefined>(draft.date && dates.includes(draft.date) ? draft.date : undefined);
   const [time, setTime] = useState<string | undefined>(draft.date && dates.includes(draft.date) ? draft.time : undefined);
 
-  if (!service) return <NotFound what="service" />;
+  if (!service) return <Navigate to="/" replace />;
   const ready = !!date && !!time;
 
   return (

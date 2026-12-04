@@ -1,6 +1,6 @@
 import { getCategory, getChecklist, getService, WARRANTY_DAYS } from '../data/catalog';
 import { leaveQuestions } from '../data/checklists';
-import type { Booking, ItemAnswer, LeaveValue } from '../store/types';
+import type { Booking, ItemAnswer, LeaveValue, SummaryResult } from '../store/types';
 import { addDays, formatDateTime, formatLong, formatTime } from './dates';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'neutral';
@@ -33,6 +33,8 @@ export interface ReportData {
   /** Label/value pairs for the time lines: either Start + Finish, or one "Completed at" line when they're within 5 minutes. */
   timeRows: [string, string][];
   verifiedAtText?: string;
+  /** "4 Dec 2026, 2:05 pm" when the customer edited the report after generating it. */
+  editedText?: string;
   warrantyEnd: string;
   warrantyEndText: string;
   items: ReportItem[];
@@ -73,6 +75,13 @@ function timeRows(startedAt?: number, finishedAt?: number): [string, string][] {
   return rows;
 }
 
+/** The stored summary, but only if it was written for the current answers. */
+export function currentSummary(b: Booking): SummaryResult | undefined {
+  const v = b.verification;
+  if (!v?.summary) return undefined;
+  return (v.summary.rev ?? 0) === (v.rev ?? 0) ? v.summary : undefined;
+}
+
 export function buildReport(b: Booking): ReportData {
   const service = getService(b.serviceId);
   const category = getCategory(b.categoryId);
@@ -86,7 +95,8 @@ export function buildReport(b: Booking): ReportData {
       label: c.label,
       answer: a?.value ?? 'unanswered',
       fixedOnSpot: !!a?.fixedOnSpot && a?.value !== 'done',
-      comment: a?.comment?.trim() || undefined,
+      // Comments belong to flagged items; a stale comment on an item now marked done is ignored.
+      comment: a?.value && a.value !== 'done' ? a.comment?.trim() || undefined : undefined,
     };
   });
 
@@ -128,6 +138,7 @@ export function buildReport(b: Booking): ReportData {
     finishText: b.finishedAt ? formatTime(b.finishedAt) : 'Not recorded',
     timeRows: timeRows(b.startedAt, b.finishedAt),
     verifiedAtText: v?.completedAt ? formatDateTime(v.completedAt) : undefined,
+    editedText: v?.editedAt ? formatDateTime(v.editedAt) : undefined,
     warrantyEnd,
     warrantyEndText: formatLong(warrantyEnd),
     items,
@@ -199,6 +210,7 @@ export function reportEmailHtml(r: ReportData, summary: string): string {
     ['Professional', r.proName],
     ['Date', r.serviceDateText],
     ...r.timeRows,
+    ...(r.editedText ? ([['Edited', r.editedText]] as [string, string][]) : []),
     ['Warranty ends', r.warrantyEndText],
   ];
   if (r.ratings) meta.push(['Your rating', `${r.ratings.overall}/5 overall · Work ${r.ratings.quality}/5 · Professional ${r.ratings.professional}/5`]);

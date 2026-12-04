@@ -35,6 +35,7 @@ export async function downloadReportPdf(r: ReportData, summary: { text: string; 
     ['Professional', r.proName],
     ['Date', r.serviceDateText],
     ...r.timeRows,
+    ...(r.editedText ? ([['Edited', r.editedText]] as [string, string][]) : []),
     ['Warranty ends', r.warrantyEndText],
   ];
   if (r.ratings) {

@@ -11,6 +11,10 @@ Home → category → service list → details (numbered package timeline) → p
 
 **Secondary: "Just had a service? Verify it"** (card below the categories): pick category and service, enter your first name, date and (optionally) the pro's name, then go straight into the walk-through.
 
+**Sign up / log in (demo, on-device only)**: on first open a welcome screen offers "Get started" or "Continue as guest". Sign-up takes a name and a 10-digit Indian mobile number (starts with 6–9); the OTP is always `1234` and no SMS is sent. The profile is saved only in this browser's localStorage. The phone number is never sent anywhere (not to EmailJS, not to the AI function) and never appears in reports or PDFs. Account shows the masked number and a Log out button; logging out keeps saved reports on the phone.
+
+**Edit report**: after the report is generated, a review screen asks "Want to change anything before we send it?" with **Edit report** and **Looks good, skip**. Editing reopens the checklist and ratings with every answer kept; Save regenerates the report and AI summary, Cancel discards changes. Reports can also be edited later from the report screen or the Bookings tab, and show "Edited" with a time.
+
 **Test scenarios**: on the verify intro screen, "Try a sample" loads (1) AC fully satisfied, (2) Chimney partial, (3) Plumbing skipped.
 
 ## Stack

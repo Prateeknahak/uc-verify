@@ -19,6 +19,8 @@ export interface Ratings {
 export interface SummaryResult {
   text: string;
   source: 'ai' | 'template';
+  /** The answers revision this summary was written for (see Verification.rev). */
+  rev?: number;
 }
 
 export interface Verification {
@@ -27,6 +29,10 @@ export interface Verification {
   leave: Record<string, LeaveValue>;
   ratings?: Ratings;
   completedAt?: number;
+  /** Set when the customer edits a finished report. */
+  editedAt?: number;
+  /** Bumped on every edit so a stale AI summary is never shown for newer answers. */
+  rev?: number;
   summary?: SummaryResult;
 }
 
@@ -100,6 +106,12 @@ export interface DemoDraft {
   time?: string;
   addressId?: string;
 }
+
+/**
+ * Demo sign-in, kept only in this browser's localStorage.
+ * The phone number is never sent anywhere: not to EmailJS, the AI function, reports or PDFs.
+ */
+export type Session = { kind: 'guest' } | { kind: 'user'; name: string; phone: string; since: number };
 
 export interface Profile {
   name: string;

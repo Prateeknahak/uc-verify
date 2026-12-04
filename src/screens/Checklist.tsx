@@ -123,18 +123,33 @@ function SectionCard({
   );
 }
 
-/** S10: the core screen. */
-export default function Checklist() {
-  const { id } = useParams();
-  const booking = useBooking(id);
-  const navigate = useNavigate();
-  const setAnswer = useStore((s) => s.setAnswer);
-  const setLeave = useStore((s) => s.setLeave);
-  const startVerification = useStore((s) => s.startVerification);
+export function checklistProgress(serviceId: string, answers: Record<string, ItemAnswer>, leave: Record<string, LeaveValue>) {
+  const items = getChecklist(serviceId);
+  const answered = items.filter((i) => answers[i.id]?.value).length + leaveQuestions.filter((q) => leave[q.id]).length;
+  const total = items.length + leaveQuestions.length;
+  return { answered, total, allDone: answered === total };
+}
 
-  const items = useMemo(() => (booking ? getChecklist(booking.serviceId) : []), [booking?.serviceId]);
-  const answers = booking?.verification?.answers ?? {};
-  const leave = booking?.verification?.leave ?? {};
+/**
+ * The checklist UI (progress bar + sections A, B, C). Used by the first check (writes straight to the store)
+ * and by the edit screen (writes to a local copy until Save).
+ */
+export function ChecklistForm({
+  serviceId,
+  answers,
+  leave,
+  onAnswer,
+  onLeave,
+  header,
+}: {
+  serviceId: string;
+  answers: Record<string, ItemAnswer>;
+  leave: Record<string, LeaveValue>;
+  onAnswer: (itemId: string, p: Partial<ItemAnswer>) => void;
+  onLeave: (qId: string, v: LeaveValue) => void;
+  header?: React.ReactNode;
+}) {
+  const items = useMemo(() => getChecklist(serviceId), [serviceId]);
 
   const groups = {
     tasks: items.filter((i) => i.section === 'tasks'),
@@ -157,7 +172,7 @@ export default function Checklist() {
 
   const order: SectionKey[] = ['tasks', 'quality', 'leave'];
   const firstOpen = order.find((k) => !complete[k]) ?? 'tasks';
-  // Pre-filled (sample) checklists start fully expanded so they can be reviewed.
+  // Pre-filled (sample or edited) checklists start fully expanded so they can be reviewed.
   const [open, setOpen] = useState<Record<SectionKey, boolean>>(() =>
     allDone ? { tasks: true, quality: true, leave: true } : { tasks: firstOpen === 'tasks', quality: firstOpen === 'quality', leave: firstOpen === 'leave' },
   );
@@ -184,15 +199,9 @@ export default function Checklist() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complete.tasks, complete.quality, complete.leave]);
 
-  useEffect(() => {
-    if (booking && !booking.verification) startVerification(booking.id);
-  }, [booking, startVerification]);
-
-  if (!booking) return <NotFound what="booking" />;
-
   const onItem = (itemId: string, p: Partial<ItemAnswer>) => {
     if (p.value) lastAnswerClean.current = p.value === 'done';
-    setAnswer(booking.id, itemId, p);
+    onAnswer(itemId, p);
   };
 
   const sections: { key: SectionKey; title: string }[] = [
@@ -202,8 +211,7 @@ export default function Checklist() {
   ];
 
   return (
-    <div className="pb-28">
-      <TopBar title="2-minute check" fallback={`/v/${booking.id}/intro`} />
+    <>
       <div className="sticky top-14 z-10 border-b border-line bg-white px-4 py-3">
         <div className="flex items-center justify-between text-[13px]">
           <span className="font-semibold" aria-live="polite">
@@ -217,7 +225,7 @@ export default function Checklist() {
       </div>
 
       <div className="space-y-3 px-4 pt-4">
-        <ServiceHeader booking={booking} />
+        {header}
         {sections.map(({ key, title }) => (
           <SectionCard key={key} id={key} title={title} done={doneCount[key]} total={totals[key]} open={open[key]} onToggle={() => setOpen((o) => ({ ...o, [key]: !o[key] }))}>
             {key !== 'leave'
@@ -237,7 +245,7 @@ export default function Checklist() {
                             aria-checked={selected}
                             onClick={() => {
                               lastAnswerClean.current = true;
-                              setLeave(booking.id, q.id, o.value);
+                              onLeave(q.id, o.value);
                             }}
                             className={cx(
                               'tap min-h-[48px] rounded-xl border text-[14px] font-semibold transition-colors duration-150 active:scale-[0.97]',
@@ -254,6 +262,39 @@ export default function Checklist() {
           </SectionCard>
         ))}
       </div>
+    </>
+  );
+}
+
+/** S10: the core screen. */
+export default function Checklist() {
+  const { id } = useParams();
+  const booking = useBooking(id);
+  const navigate = useNavigate();
+  const setAnswer = useStore((s) => s.setAnswer);
+  const setLeave = useStore((s) => s.setLeave);
+  const startVerification = useStore((s) => s.startVerification);
+
+  useEffect(() => {
+    if (booking && !booking.verification) startVerification(booking.id);
+  }, [booking, startVerification]);
+
+  if (!booking) return <NotFound what="booking" />;
+  const answers = booking.verification?.answers ?? {};
+  const leave = booking.verification?.leave ?? {};
+  const { answered, total, allDone } = checklistProgress(booking.serviceId, answers, leave);
+
+  return (
+    <div className="pb-28">
+      <TopBar title="2-minute check" fallback={`/v/${booking.id}/intro`} />
+      <ChecklistForm
+        serviceId={booking.serviceId}
+        answers={answers}
+        leave={leave}
+        onAnswer={(itemId, p) => setAnswer(booking.id, itemId, p)}
+        onLeave={(qId, v) => setLeave(booking.id, qId, v)}
+        header={<ServiceHeader booking={booking} />}
+      />
 
       <StickyCTA>
         <div className="min-w-0 flex-1">

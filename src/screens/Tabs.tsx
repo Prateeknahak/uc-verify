@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BellRing, CalendarPlus, ClipboardList, Download, Trash2, ChevronRight } from 'lucide-react';
+import { BellRing, CalendarPlus, ClipboardList, Download, Trash2, ChevronRight, PencilLine, LogOut } from 'lucide-react';
 import { getCategory, getService, reminderDefaults } from '../data/catalog';
 import { useStore } from '../store/useStore';
-import { formatLong, formatMedium, todayISO } from '../lib/dates';
+import { formatDateTime, formatLong, formatMedium, todayISO } from '../lib/dates';
 import { routeForBooking, statusLabel } from '../lib/bookingRoute';
 import { buildIcs, downloadFile, googleCalendarUrl, reminderEvent } from '../lib/calendar';
 import { emailConfigured, demoInboxStatus } from '../lib/sendEmail';
-import { Button, Card, EmptyState, Field, IconTile, cx, inputCls } from '../components/ui';
+import { BackButton, Button, Card, EmptyState, Field, IconTile, cx, inputCls } from '../components/ui';
+import { maskPhone } from './Auth';
 
 function TabHeader({ title, sub }: { title: string; sub?: string }) {
   return (
-    <header className="px-4 pb-3 pt-6">
-      <h1 className="text-[28px] font-bold">{title}</h1>
+    <header className="px-4 pb-3 pt-2">
+      <BackButton fallback="/" />
+      <h1 className="mt-1 text-[28px] font-bold">{title}</h1>
       {sub && <p className="text-[14px] text-muted">{sub}</p>}
     </header>
   );
@@ -45,11 +47,11 @@ export function Bookings() {
             const st = statusLabel(b);
             const good = st.includes('Verified');
             return (
-              <li key={b.id}>
+              <li key={b.id} className="overflow-hidden rounded-card border border-line">
                 <button
                   type="button"
                   onClick={() => navigate(routeForBooking(b))}
-                  className="tap flex w-full items-center gap-3 rounded-card border border-line p-3 text-left hover:bg-[#FAFAFA] active:scale-[0.99]"
+                  className="tap flex w-full items-center gap-3 p-3 text-left hover:bg-[#FAFAFA] active:bg-[#F5F5F5]"
                 >
                   <IconTile category={c} size="sm" />
                   <span className="min-w-0 flex-1">
@@ -69,6 +71,19 @@ export function Bookings() {
                   </span>
                   <ChevronRight size={18} className="text-muted" />
                 </button>
+                {b.verification?.status === 'verified' && (
+                  <div className="flex items-center justify-between gap-2 border-t border-line pl-3">
+                    <span className="truncate text-[12px] text-muted">
+                      {b.verification.editedAt ? `Edited · ${formatDateTime(b.verification.editedAt)}` : 'Report ready'}
+                    </span>
+                    <Link
+                      to={`/v/${b.id}/edit?from=bookings`}
+                      className="tap inline-flex min-h-[44px] shrink-0 items-center gap-1 px-3 text-[13px] font-semibold text-brand hover:bg-brand-soft"
+                    >
+                      <PencilLine size={14} /> Edit
+                    </Link>
+                  </div>
+                )}
               </li>
             );
           })}
@@ -146,19 +161,53 @@ export function Reminders() {
 }
 
 export function Account() {
+  const navigate = useNavigate();
+  const session = useStore((s) => s.session);
   const profile = useStore((s) => s.profile);
   const setProfile = useStore((s) => s.setProfile);
   const clearAll = useStore((s) => s.clearAll);
+  const logout = useStore((s) => s.logout);
   const [confirming, setConfirming] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const user = session?.kind === 'user' ? session : undefined;
+  const initials = (user?.name ?? 'G')
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <div className="pb-4">
-      <TabHeader title="Account" sub="Stored only in this browser" />
+      <TabHeader title="Account" sub="Stored only on this phone" />
       <div className="space-y-4 px-4">
+        <Card className="p-4">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[18px] font-bold text-brand" aria-hidden>
+              {initials}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[18px] font-bold">{user ? user.name : 'Guest'}</p>
+              <p className="text-[14px] text-muted">{user ? `+91 ${maskPhone(user.phone)}` : 'Not signed in'}</p>
+            </div>
+          </div>
+          {user ? (
+            <Button block variant="outline" className="mt-4" onClick={() => setLoggingOut(true)}>
+              <LogOut size={18} /> Log out
+            </Button>
+          ) : (
+            <Button block className="mt-4" onClick={() => navigate('/signup')}>
+              Sign up or log in
+            </Button>
+          )}
+        </Card>
+
         <Card className="space-y-3 p-4">
-          <Field label="First name" htmlFor="acc-name">
-            <input id="acc-name" className={inputCls} value={profile.name} onChange={(e) => setProfile({ name: e.target.value })} autoComplete="given-name" />
-          </Field>
+          {!user && (
+            <Field label="First name" htmlFor="acc-name">
+              <input id="acc-name" className={inputCls} value={profile.name} onChange={(e) => setProfile({ name: e.target.value })} autoComplete="given-name" />
+            </Field>
+          )}
           <Field label="Email for reports" htmlFor="acc-email">
             <input id="acc-email" type="email" className={inputCls} value={profile.email} onChange={(e) => setProfile({ email: e.target.value })} autoComplete="email" />
           </Field>
@@ -209,6 +258,35 @@ export function Account() {
           </Card>
         )}
       </div>
+      {loggingOut && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 pb-[calc(22px+env(safe-area-inset-bottom))] animate-fadeIn"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-title"
+        >
+          <div className="w-full max-w-[430px] animate-sheetUp rounded-t-[24px] bg-white px-5 pb-6 pt-6">
+            <p id="logout-title" className="text-[20px] font-bold">
+              Log out?
+            </p>
+            <p className="mt-1 text-[15px] text-muted">Your saved reports stay on this phone.</p>
+            <div className="mt-6 flex gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setLoggingOut(false)}>
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  logout();
+                  navigate('/welcome', { replace: true });
+                }}
+              >
+                Log out
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

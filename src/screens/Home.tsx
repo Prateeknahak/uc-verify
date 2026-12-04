@@ -12,6 +12,8 @@ export default function Home() {
   const [q, setQ] = useState('');
   const bookings = useStore((s) => s.bookings);
   const order = useStore((s) => s.bookingOrder);
+  const session = useStore((s) => s.session);
+  const greeting = session?.kind === 'user' ? `Hi, ${session.name.split(/\s+/)[0]}` : 'Home';
 
   const list = order.map((id) => bookings[id]).filter(Boolean);
   const active = list.find((b) => b.kind === 'demo' && !b.closedAt);
@@ -32,7 +34,7 @@ export default function Home() {
       <header className="bg-gradient-to-b from-[#E8695C] to-[#EE8A72] px-4 pb-5 pt-5 text-white">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[28px] font-bold leading-tight">Home</p>
+            <p className="truncate text-[28px] font-bold leading-tight">{greeting}</p>
             <p className="mt-0.5 flex items-center gap-1 truncate text-[14px] text-white/90">
               HSR Layout, Bengaluru (sample) <ChevronDown size={16} aria-hidden />
             </p>

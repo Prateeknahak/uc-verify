@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, Download, FileText, House, Loader2 } from 'lucide-react';
 import { useBooking, useStore } from '../store/useStore';
 import { formatLong } from '../lib/dates';
-import { buildReport, templateSummary } from '../lib/report';
+import { buildReport, currentSummary, templateSummary } from '../lib/report';
 import type { Booking, Reminder } from '../store/types';
-import { Button, Card, StickyCTA, TopBar, cx } from '../components/ui';
+import { BackButton, Button, Card, StickyCTA, TopBar, cx } from '../components/ui';
 import { ServiceHeader } from '../components/ServiceHeader';
 import NotFound from '../components/NotFound';
 
@@ -87,6 +87,7 @@ export function Done() {
   const { id } = useParams();
   const booking = useBooking(id);
   const reminders = useStore((s) => s.reminders);
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   if (!booking) return <NotFound what="booking" />;
 
@@ -105,14 +106,18 @@ export function Done() {
     try {
       const report = buildReport(booking);
       const { downloadReportPdf } = await import('../lib/pdf');
-      await downloadReportPdf(report, booking.verification?.summary ?? { text: templateSummary(report), source: 'template' });
+      await downloadReportPdf(report, currentSummary(booking) ?? { text: templateSummary(report), source: 'template' });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-24px)] flex-col px-6 pb-10 pt-16">
+    <div className="flex min-h-[calc(100dvh-24px)] flex-col px-6 pb-10 pt-2">
+      <div className="-mx-2">
+        <BackButton onClick={() => navigate('/', { replace: true })} />
+      </div>
+      <div className="h-8" />
       <div className="flex flex-1 flex-col items-center text-center">
         <span className="inline-flex h-24 w-24 animate-fadeIn items-center justify-center rounded-full bg-[#ECF8F0] text-[#15803D]">
           <CheckCircle2 size={52} strokeWidth={1.8} />

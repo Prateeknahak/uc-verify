@@ -205,8 +205,9 @@ export function Timeline({ steps }: { steps: { title: string; text?: string }[] 
 export function SheetPage({ title, onClose, children, peek }: { title?: string; onClose: () => void; children: ReactNode; peek?: ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#2B2B2B]">
-      <div className="relative flex h-[76px] items-start px-4 pt-4">
-        <div className="min-w-0 flex-1 truncate pt-2 text-[15px] text-white/60">{peek}</div>
+      <div className="relative flex h-[76px] items-start gap-1 pl-2 pr-20 pt-3">
+        <BackButton light onClick={onClose} />
+        <div className="min-w-0 flex-1 truncate pt-2.5 text-[15px] text-white/70">{peek}</div>
         <button
           type="button"
           onClick={onClose}
