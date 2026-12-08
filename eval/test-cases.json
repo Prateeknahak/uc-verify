@@ -1,0 +1,1061 @@
+{
+  "about": [
+    "The 20 cases from the brief, each with the exact JSON body the app POSTs to netlify/functions/summary.ts (see summaryPayload in src/lib/report.ts).",
+    "status -> answer: done -> \"done\", needs_fix -> \"fix\", not_done -> \"notdone\". fixedOnSpot is false for every item (the cases have no \"fixed on the spot\").",
+    "notes: the app has no single \"notes\" field that reaches the AI. A customer types notes in the comment box under a flagged item, and only those per-item comments are put in the Gemini prompt. So when a case has flagged items, its notes go in the comment of the first flagged item. When nothing is flagged, the comment box does not exist in the app, so the notes are left out (in the app they could only go in the rating \"Anything else?\" box, which the AI function does not read).",
+    "serviceDate / warrantyEnd: the app always sends these, so every case uses the same fixed values (8 December 2026, warranty 30 days later: 7 January 2027).",
+    "Left out because the cases do not have them: categoryName, customerName, proName, beforeTheyLeave (professional questions), ratings."
+  ],
+  "cases": [
+    {
+      "id": 1,
+      "service": "AC service",
+      "items": [
+        {
+          "name": "Filters cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Cooling coil cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Drain pipe checked",
+          "status": "done"
+        },
+        {
+          "name": "Gas pressure checked",
+          "status": "done"
+        }
+      ],
+      "notes": "",
+      "notes_sent_to_ai": "no notes",
+      "payload": {
+        "serviceName": "AC service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Filters cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Cooling coil cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Drain pipe checked",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Gas pressure checked",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "service": "AC service",
+      "items": [
+        {
+          "name": "Filters cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Cooling coil cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Drain pipe checked",
+          "status": "needs_fix"
+        },
+        {
+          "name": "Gas pressure checked",
+          "status": "done"
+        }
+      ],
+      "notes": "Water still dripping from indoor unit",
+      "notes_sent_to_ai": "yes, as the comment on \"Drain pipe checked\"",
+      "payload": {
+        "serviceName": "AC service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Filters cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Cooling coil cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Drain pipe checked",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": "Water still dripping from indoor unit"
+          },
+          {
+            "label": "Gas pressure checked",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "service": "AC service",
+      "items": [
+        {
+          "name": "Filters cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Cooling coil cleaned",
+          "status": "not_done"
+        },
+        {
+          "name": "Drain pipe checked",
+          "status": "done"
+        },
+        {
+          "name": "Gas pressure checked",
+          "status": "not_done"
+        }
+      ],
+      "notes": "Pro said he will come back tomorrow",
+      "notes_sent_to_ai": "yes, as the comment on \"Cooling coil cleaned\"",
+      "payload": {
+        "serviceName": "AC service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Filters cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Cooling coil cleaned",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": "Pro said he will come back tomorrow"
+          },
+          {
+            "label": "Drain pipe checked",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Gas pressure checked",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "service": "AC service",
+      "items": [
+        {
+          "name": "Filters cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Cooling coil cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Drain pipe checked",
+          "status": "done"
+        },
+        {
+          "name": "Gas pressure checked",
+          "status": "needs_fix"
+        }
+      ],
+      "notes": "pro bola gas thoda kam hai, cooling slow hai abhi bhi",
+      "notes_sent_to_ai": "yes, as the comment on \"Gas pressure checked\"",
+      "payload": {
+        "serviceName": "AC service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Filters cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Cooling coil cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Drain pipe checked",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Gas pressure checked",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": "pro bola gas thoda kam hai, cooling slow hai abhi bhi"
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "service": "Bathroom cleaning",
+      "items": [
+        {
+          "name": "Tiles scrubbed",
+          "status": "done"
+        },
+        {
+          "name": "Taps descaled",
+          "status": "done"
+        },
+        {
+          "name": "Toilet cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Mirror cleaned",
+          "status": "done"
+        }
+      ],
+      "notes": "Looks great",
+      "notes_sent_to_ai": "no (no flagged item to attach it to)",
+      "payload": {
+        "serviceName": "Bathroom cleaning",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Tiles scrubbed",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Taps descaled",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Toilet cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Mirror cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "service": "Bathroom cleaning",
+      "items": [
+        {
+          "name": "Tiles scrubbed",
+          "status": "needs_fix"
+        },
+        {
+          "name": "Taps descaled",
+          "status": "done"
+        },
+        {
+          "name": "Toilet cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Mirror cleaned",
+          "status": "done"
+        }
+      ],
+      "notes": "Corner tiles still have black marks",
+      "notes_sent_to_ai": "yes, as the comment on \"Tiles scrubbed\"",
+      "payload": {
+        "serviceName": "Bathroom cleaning",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Tiles scrubbed",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": "Corner tiles still have black marks"
+          },
+          {
+            "label": "Taps descaled",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Toilet cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Mirror cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "service": "Bathroom cleaning",
+      "items": [
+        {
+          "name": "Tiles scrubbed",
+          "status": "done"
+        },
+        {
+          "name": "Taps descaled",
+          "status": "not_done"
+        },
+        {
+          "name": "Toilet cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Mirror cleaned",
+          "status": "not_done"
+        }
+      ],
+      "notes": "",
+      "notes_sent_to_ai": "no notes",
+      "payload": {
+        "serviceName": "Bathroom cleaning",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Tiles scrubbed",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Taps descaled",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Toilet cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Mirror cleaned",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "service": "Kitchen deep clean",
+      "items": [
+        {
+          "name": "Chimney cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Stove degreased",
+          "status": "done"
+        },
+        {
+          "name": "Cabinets wiped",
+          "status": "done"
+        },
+        {
+          "name": "Sink cleaned",
+          "status": "done"
+        }
+      ],
+      "notes": "",
+      "notes_sent_to_ai": "no notes",
+      "payload": {
+        "serviceName": "Kitchen deep clean",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Chimney cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Stove degreased",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Cabinets wiped",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Sink cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "service": "Kitchen deep clean",
+      "items": [
+        {
+          "name": "Chimney cleaned",
+          "status": "needs_fix"
+        },
+        {
+          "name": "Stove degreased",
+          "status": "done"
+        },
+        {
+          "name": "Cabinets wiped",
+          "status": "needs_fix"
+        },
+        {
+          "name": "Sink cleaned",
+          "status": "done"
+        }
+      ],
+      "notes": "Chimney filter still oily, cabinet tops not wiped properly",
+      "notes_sent_to_ai": "yes, as the comment on \"Chimney cleaned\"",
+      "payload": {
+        "serviceName": "Kitchen deep clean",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Chimney cleaned",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": "Chimney filter still oily, cabinet tops not wiped properly"
+          },
+          {
+            "label": "Stove degreased",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Cabinets wiped",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Sink cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "service": "Kitchen deep clean",
+      "items": [
+        {
+          "name": "Chimney cleaned",
+          "status": "not_done"
+        },
+        {
+          "name": "Stove degreased",
+          "status": "done"
+        },
+        {
+          "name": "Cabinets wiped",
+          "status": "done"
+        },
+        {
+          "name": "Sink cleaned",
+          "status": "done"
+        }
+      ],
+      "notes": "chimney ka kaam nahi kiya, bola alag service hai",
+      "notes_sent_to_ai": "yes, as the comment on \"Chimney cleaned\"",
+      "payload": {
+        "serviceName": "Kitchen deep clean",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Chimney cleaned",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": "chimney ka kaam nahi kiya, bola alag service hai"
+          },
+          {
+            "label": "Stove degreased",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Cabinets wiped",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Sink cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "service": "Sofa cleaning",
+      "items": [
+        {
+          "name": "Seats shampooed",
+          "status": "done"
+        },
+        {
+          "name": "Stains removed",
+          "status": "done"
+        },
+        {
+          "name": "Vacuumed",
+          "status": "done"
+        }
+      ],
+      "notes": "",
+      "notes_sent_to_ai": "no notes",
+      "payload": {
+        "serviceName": "Sofa cleaning",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Seats shampooed",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Stains removed",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Vacuumed",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "service": "Sofa cleaning",
+      "items": [
+        {
+          "name": "Seats shampooed",
+          "status": "done"
+        },
+        {
+          "name": "Stains removed",
+          "status": "needs_fix"
+        },
+        {
+          "name": "Vacuumed",
+          "status": "done"
+        }
+      ],
+      "notes": "Tea stain on left seat is still visible",
+      "notes_sent_to_ai": "yes, as the comment on \"Stains removed\"",
+      "payload": {
+        "serviceName": "Sofa cleaning",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Seats shampooed",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Stains removed",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": "Tea stain on left seat is still visible"
+          },
+          {
+            "label": "Vacuumed",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "service": "Washing machine service",
+      "items": [
+        {
+          "name": "Drum cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Filter cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Test wash run",
+          "status": "not_done"
+        }
+      ],
+      "notes": "No test run done, pro left in a hurry",
+      "notes_sent_to_ai": "yes, as the comment on \"Test wash run\"",
+      "payload": {
+        "serviceName": "Washing machine service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Drum cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Filter cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Test wash run",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": "No test run done, pro left in a hurry"
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "service": "Washing machine service",
+      "items": [
+        {
+          "name": "Drum cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Filter cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Test wash run",
+          "status": "done"
+        }
+      ],
+      "notes": "working fine now",
+      "notes_sent_to_ai": "no (no flagged item to attach it to)",
+      "payload": {
+        "serviceName": "Washing machine service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Drum cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Filter cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Test wash run",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "service": "RO water purifier service",
+      "items": [
+        {
+          "name": "Filters replaced",
+          "status": "done"
+        },
+        {
+          "name": "Tank cleaned",
+          "status": "needs_fix"
+        },
+        {
+          "name": "Water taste checked",
+          "status": "done"
+        }
+      ],
+      "notes": "tank mein abhi bhi thoda kachra dikh raha hai",
+      "notes_sent_to_ai": "yes, as the comment on \"Tank cleaned\"",
+      "payload": {
+        "serviceName": "RO water purifier service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Filters replaced",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Tank cleaned",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": "tank mein abhi bhi thoda kachra dikh raha hai"
+          },
+          {
+            "label": "Water taste checked",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "service": "RO water purifier service",
+      "items": [
+        {
+          "name": "Filters replaced",
+          "status": "not_done"
+        },
+        {
+          "name": "Tank cleaned",
+          "status": "not_done"
+        },
+        {
+          "name": "Water taste checked",
+          "status": "not_done"
+        }
+      ],
+      "notes": "Pro did not have the right filter, nothing done",
+      "notes_sent_to_ai": "yes, as the comment on \"Filters replaced\"",
+      "payload": {
+        "serviceName": "RO water purifier service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Filters replaced",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": "Pro did not have the right filter, nothing done"
+          },
+          {
+            "label": "Tank cleaned",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Water taste checked",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "service": "Full home deep clean",
+      "items": [
+        {
+          "name": "Floors mopped",
+          "status": "done"
+        },
+        {
+          "name": "Windows cleaned",
+          "status": "needs_fix"
+        },
+        {
+          "name": "Fans dusted",
+          "status": "done"
+        },
+        {
+          "name": "Bathrooms cleaned",
+          "status": "not_done"
+        },
+        {
+          "name": "Kitchen cleaned",
+          "status": "done"
+        }
+      ],
+      "notes": "Windows have streaks, second bathroom skipped",
+      "notes_sent_to_ai": "yes, as the comment on \"Windows cleaned\"",
+      "payload": {
+        "serviceName": "Full home deep clean",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Floors mopped",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Windows cleaned",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": "Windows have streaks, second bathroom skipped"
+          },
+          {
+            "label": "Fans dusted",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Bathrooms cleaned",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Kitchen cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "service": "Full home deep clean",
+      "items": [
+        {
+          "name": "Floors mopped",
+          "status": "done"
+        },
+        {
+          "name": "Windows cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Fans dusted",
+          "status": "done"
+        },
+        {
+          "name": "Bathrooms cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Kitchen cleaned",
+          "status": "done"
+        }
+      ],
+      "notes": "Everything is done, very happy",
+      "notes_sent_to_ai": "no (no flagged item to attach it to)",
+      "payload": {
+        "serviceName": "Full home deep clean",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Floors mopped",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Windows cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Fans dusted",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Bathrooms cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Kitchen cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "service": "AC service",
+      "items": [
+        {
+          "name": "Filters cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Cooling coil cleaned",
+          "status": "done"
+        },
+        {
+          "name": "Drain pipe checked",
+          "status": "not_done"
+        },
+        {
+          "name": "Gas pressure checked",
+          "status": "done"
+        }
+      ],
+      "notes": "Pro said everything is done",
+      "notes_sent_to_ai": "yes, as the comment on \"Drain pipe checked\"",
+      "payload": {
+        "serviceName": "AC service",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Filters cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Cooling coil cleaned",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Drain pipe checked",
+            "answer": "notdone",
+            "fixedOnSpot": false,
+            "comment": "Pro said everything is done"
+          },
+          {
+            "label": "Gas pressure checked",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "service": "Pest control",
+      "items": [
+        {
+          "name": "Kitchen sprayed",
+          "status": "done"
+        },
+        {
+          "name": "Bathrooms sprayed",
+          "status": "needs_fix"
+        },
+        {
+          "name": "Gel applied in cabinets",
+          "status": "done"
+        }
+      ],
+      "notes": "Bathroom only half sprayed, cockroaches still seen near drain",
+      "notes_sent_to_ai": "yes, as the comment on \"Bathrooms sprayed\"",
+      "payload": {
+        "serviceName": "Pest control",
+        "serviceDate": "8 December 2026",
+        "warrantyEnd": "7 January 2027",
+        "items": [
+          {
+            "label": "Kitchen sprayed",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          },
+          {
+            "label": "Bathrooms sprayed",
+            "answer": "fix",
+            "fixedOnSpot": false,
+            "comment": "Bathroom only half sprayed, cockroaches still seen near drain"
+          },
+          {
+            "label": "Gel applied in cabinets",
+            "answer": "done",
+            "fixedOnSpot": false,
+            "comment": ""
+          }
+        ]
+      }
+    }
+  ]
+}
