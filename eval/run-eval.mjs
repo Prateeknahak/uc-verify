@@ -10,6 +10,8 @@
  *   node eval/run-eval.mjs --run 2      -> eval/results-run2.csv + eval/results-run2.md
  *
  * Key: GEMINI_API_KEY from the environment, or from a .env file in the repo root. It is never printed.
+ * Behind an HTTPS proxy (e.g. a cloud sandbox that injects the key), run with NODE_USE_ENV_PROXY=1:
+ * Node's built-in fetch ignores HTTPS_PROXY otherwise.
  * A fallback answer (no key, or every Gemini call failed) is retried once after 2 s; if it falls back
  * again the case is marked "fallback" and does not count as an AI pass.
  */
@@ -209,6 +211,7 @@ async function main() {
     ...(failed.length
       ? failed.flatMap((r) => [`**Case ${r.case_id}: ${r.service}** (${r.source}): ${r.reasons.filter((x) => !x.startsWith('R3')).join('; ')}`, '', `> ${r.summary}`, ''])
       : ['None.', '']),
+    ...(fnErrors.length ? ['## Why cases fell back (errors logged by the function)', '', ...fnErrors.map((e) => `- ${e}`), ''] : []),
     '## All summaries',
     '',
     ...rows.flatMap((r) => [`**${r.case_id}. ${r.service}** (${r.source}, ${r.word_count} words)${r.reasons.length ? `: ${r.reasons.join('; ')}` : ''}`, '', `> ${r.summary}`, '']),
