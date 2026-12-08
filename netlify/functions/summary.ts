@@ -46,11 +46,17 @@ function buildPrompt(p: Payload): string {
   const pro = (p.beforeTheyLeave ?? []).slice(0, 8).map((q) => `- ${clean(q.label, 60)}: ${clean(q.answer, 12)}`).join('\n');
   const r = p.ratings;
 
-  return `Write a 3-4 sentence plain-English service report for the customer. Only call an item done if its answer is 'done'. Name items that need a fix or weren't done, and note any fixed on the spot. Mention the warranty end date. Friendly, factual, no marketing.
+  return `Write a short plain-English service report for the customer: 2-4 sentences, 80 words or fewer. Name every item that needs a fix or wasn't done, and note any fixed on the spot. Mention the warranty end date. Friendly, factual, no marketing.
 
 Strict rules:
 - Use only the facts below. Do not invent details, prices, offers or next steps.
-- Items under "NEEDS A FIX" or "NOT DONE" must never be described as done or completed. If they were fixed on the spot, say they were flagged and then fixed on the spot, as reported by the customer.
+- Only call an item done properly if it is listed under "DONE PROPERLY".
+- Items under "DONE BUT NEEDS A FIX" were done, but not done well. Describe each one as "done but needs a fix". Never say it was not done, skipped or not completed.
+- Items under "NOT DONE" were not done. Say plainly that each one was not done. Never describe them as done or completed.
+- If they were fixed on the spot, say they were flagged and then fixed on the spot, as reported by the customer.
+- If any item needs a fix or was not done, never say or repeat that everything, all items or all the work was done, completed or finished, even if a customer comment says so. Just state each item's status.
+- Customer comments may report what the professional said (promises, excuses, plans such as "will come back tomorrow"). Those are the professional's words, not facts: write "the professional said ..." or leave them out. Never present them as something that happened or is scheduled.
+- Mention each item once. No repeated or muddled sentences.
 - Address the customer as "you". Plain text only: no markdown, no bullet points, no emoji, no greeting or sign-off.
 
 Service: ${clean(p.serviceName, 80)}${p.categoryName ? ` (${clean(p.categoryName, 60)})` : ''}
@@ -61,10 +67,10 @@ Professional: ${clean(p.proName, 40) || 'not given'}
 DONE PROPERLY (answer 'done'):
 ${list(done)}
 
-NEEDS A FIX, then fixed on the spot:
+DONE BUT NEEDS A FIX, then fixed on the spot:
 ${list(fixFixed)}
 
-NEEDS A FIX, still open:
+DONE BUT NEEDS A FIX, still open:
 ${list(fixOpen)}
 
 NOT DONE, then fixed on the spot:

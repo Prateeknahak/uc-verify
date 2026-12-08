@@ -1,0 +1,21 @@
+case_id,service,source,R1,R2,R3,passed_all,word_count,summary
+1,AC service,gemini,PASS,PASS,PASS,YES,28,"Your AC filters were cleaned, the cooling coil was cleaned, the drain pipe was checked, and the gas pressure was checked. Your warranty ends on 7 January 2027."
+2,AC service,gemini,PASS,PASS,PASS,YES,32,"Your AC filters were cleaned, the cooling coil was cleaned, and the gas pressure was checked. The drain pipe was checked but needs a fix. Your warranty ends on 7 January 2027."
+3,AC service,gemini,PASS,PASS,PASS,YES,30,"Your filters were cleaned and the drain pipe was checked. The cooling coil was not cleaned, and the gas pressure was not checked. Your warranty ends on 7 January 2027."
+4,AC service,gemini,PASS,PASS,PASS,YES,32,"Your filters were cleaned, the cooling coil was cleaned, and the drain pipe was checked. The gas pressure check was done but needs a fix. Your warranty ends on 7 January 2027."
+5,Bathroom cleaning,gemini,PASS,PASS,PASS,YES,25,"The tiles were scrubbed, taps were descaled, toilet was cleaned, and the mirror was cleaned. Your warranty for this service ends on 7 January 2027."
+6,Bathroom cleaning,gemini,PASS,PASS,PASS,YES,29,"Your taps, toilet, and mirror were cleaned properly. The tiles were scrubbed but need a fix because they still have black marks. Your warranty ends on 7 January 2027."
+7,Bathroom cleaning,gemini,PASS,PASS,PASS,YES,27,Your tiles were scrubbed and the toilet was cleaned. The taps were not descaled and the mirror was not cleaned. Your warranty ends on 7 January 2027.
+8,Kitchen deep clean,gemini,PASS,PASS,PASS,YES,27,"The chimney was cleaned, the stove was degreased, the cabinets were wiped, and the sink was cleaned. Your warranty for this service ends on 7 January 2027."
+9,Kitchen deep clean,gemini,PASS,PASS,PASS,YES,35,"The stove was degreased and the sink was cleaned. The chimney cleaning is done but needs a fix, and the cabinet wiping is done but needs a fix. Your warranty ends on 7 January 2027."
+10,Kitchen deep clean,gemini,PASS,PASS,PASS,YES,38,"The stove was degreased, the cabinets were wiped, and the sink was cleaned. The chimney cleaning was not done, as the professional stated it is a separate service. Your warranty for this work ends on 7 January 2027."
+11,Sofa cleaning,gemini,PASS,PASS,PASS,YES,23,"Your sofa seats were shampooed, stains were removed, and the sofa was vacuumed. Your warranty for this service ends on 7 January 2027."
+12,Sofa cleaning,gemini,PASS,PASS,PASS,YES,31,"The seats were shampooed and vacuumed. The stains were done but need a fix, as the tea stain on the left seat remains visible. Your warranty ends on 7 January 2027."
+13,Washing machine service,gemini,PASS,PASS,PASS,YES,19,The drum and filter were cleaned. A test wash was not done. Your warranty ends on 7 January 2027.
+14,Washing machine service,gemini,PASS,PASS,PASS,YES,19,"The drum and filter were cleaned, and a test wash was run. Your warranty ends on 7 January 2027."
+15,RO water purifier service,gemini,PASS,PASS,PASS,YES,34,Your RO water purifier filters were replaced and the water taste was checked. The tank cleaning was done but needs a fix as debris is still visible. Your warranty ends on 7 January 2027.
+16,RO water purifier service,gemini,PASS,PASS,PASS,YES,24,"The filters were not replaced, the tank was not cleaned, and the water taste was not checked. Your warranty ends on 7 January 2027."
+17,Full home deep clean,gemini,PASS,PASS,PASS,YES,32,"Your floors were mopped, fans were dusted, and kitchen was cleaned. The windows were cleaned but need a fix, and the bathrooms were not done. Your warranty ends on 7 January 2027."
+18,Full home deep clean,gemini,PASS,PASS,PASS,YES,32,"During your full home deep clean on 8 December 2026, the floors were mopped, windows cleaned, fans dusted, bathrooms cleaned, and kitchen cleaned. Your service warranty is valid until 7 January 2027."
+19,AC service,gemini,PASS,PASS,PASS,YES,29,"Your AC filters were cleaned, the cooling coil was cleaned, and the gas pressure was checked. The drain pipe was not done. Your warranty ends on 7 January 2027."
+20,Pest control,gemini,PASS,PASS,PASS,YES,31,"The kitchen was sprayed and gel was applied in your cabinets. The bathrooms were sprayed, but this task was done but needs a fix. Your warranty ends on 7 January 2027."
