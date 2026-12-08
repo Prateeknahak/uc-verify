@@ -32,7 +32,7 @@ Set these in **Netlify → Site configuration → Environment variables**, then 
 | `VITE_EMAILJS_PUBLIC_KEY` | Browser (EmailJS) | Demo mode |
 | `VITE_DEMO_UC_INBOX` | Browser: the "UC Quality Team (demo inbox)" copy of the report | Copy is not sent, and the app says so |
 | `GEMINI_API_KEY` | Server only (Netlify Function) | Template summary instead of AI |
-| `GEMINI_MODEL` (optional) | Server only | Tries `gemini-2.5-flash`, then `gemini-2.0-flash`, then `gemini-flash-latest` |
+| `GEMINI_MODEL` (optional) | Server only | Leave it unset to use the tested list: `gemini-3.1-flash-lite`, then `gemini-flash-lite-latest`, then `gemini-3.5-flash-lite`. If set, this model is tried first |
 
 Notes:
 - `VITE_DEMO_UC_INBOX` must be your own inbox. Any address on an `urbancompany`/`urbanclap` domain is refused in code. Because it is a `VITE_` variable it ends up in the public JS bundle.

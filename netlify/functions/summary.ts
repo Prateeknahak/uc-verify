@@ -117,7 +117,9 @@ export default async (req: Request): Promise<Response> => {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return json({ summary: null, source: 'fallback', reason: 'GEMINI_API_KEY not set' });
 
-  const models = [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'].filter(
+  // Tested 8 Dec 2026: these answered within the time limit. 2.5-flash and 2.0-flash are retired (404);
+  // flash-latest, 3.5-flash, 3.6/3.7/3.8-flash timed out or hit quota (429).
+  const models = [process.env.GEMINI_MODEL, 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite'].filter(
     (m, i, a): m is string => !!m && a.indexOf(m) === i,
   );
   const prompt = buildPrompt(payload);

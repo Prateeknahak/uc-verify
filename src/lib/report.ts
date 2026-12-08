@@ -152,15 +152,22 @@ export function buildReport(b: Booking): ReportData {
 const joinList = (xs: string[]) =>
   xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 
-const withComment = (i: ReportItem) => (i.comment ? `${i.label} ("${i.comment}")` : i.label);
+/** The customer's own notes, shown after the status so they can't be read as the status itself. */
+const notesAfter = (xs: ReportItem[]) => {
+  const noted = xs.filter((i) => i.comment);
+  if (!noted.length) return '';
+  if (xs.length === 1) return ` (your note: "${noted[0].comment}")`;
+  return ` (your notes: ${noted.map((i) => `${i.label}: "${i.comment}"`).join('; ')})`;
+};
+const labels = (xs: ReportItem[]) => joinList(xs.map((i) => i.label));
 
 /** Rule-based summary used when the AI function is unavailable. Only items marked "done" are called done. */
 export function templateSummary(r: ReportData): string {
   const done = r.items.filter((i) => i.answer === 'done').map((i) => i.label);
-  const fixedFix = r.items.filter((i) => i.answer === 'fix' && i.fixedOnSpot).map(withComment);
-  const openFix = r.items.filter((i) => i.answer === 'fix' && !i.fixedOnSpot).map(withComment);
-  const fixedNot = r.items.filter((i) => i.answer === 'notdone' && i.fixedOnSpot).map(withComment);
-  const openNot = r.items.filter((i) => i.answer === 'notdone' && !i.fixedOnSpot).map(withComment);
+  const fixedFix = r.items.filter((i) => i.answer === 'fix' && i.fixedOnSpot);
+  const openFix = r.items.filter((i) => i.answer === 'fix' && !i.fixedOnSpot);
+  const fixedNot = r.items.filter((i) => i.answer === 'notdone' && i.fixedOnSpot);
+  const openNot = r.items.filter((i) => i.answer === 'notdone' && !i.fixedOnSpot);
 
   const parts: string[] = [];
   parts.push(`You checked ${r.counts.total} items for your ${r.serviceName} on ${r.serviceDateText}.`);
@@ -169,10 +176,10 @@ export function templateSummary(r: ReportData): string {
   else parts.push('You did not mark any item as done properly.');
 
   const flagged: string[] = [];
-  if (fixedFix.length) flagged.push(`${joinList(fixedFix)} needed a fix and ${fixedFix.length > 1 ? 'were' : 'was'} fixed on the spot`);
-  if (fixedNot.length) flagged.push(`${joinList(fixedNot)} ${fixedNot.length > 1 ? 'were' : 'was'} not done at first but fixed on the spot`);
-  if (openFix.length) flagged.push(`${joinList(openFix)} still ${openFix.length > 1 ? 'need' : 'needs'} a fix`);
-  if (openNot.length) flagged.push(`${joinList(openNot)} ${openNot.length > 1 ? 'were' : 'was'} not done`);
+  if (fixedFix.length) flagged.push(`${labels(fixedFix)} needed a fix and ${fixedFix.length > 1 ? 'were' : 'was'} fixed on the spot${notesAfter(fixedFix)}`);
+  if (fixedNot.length) flagged.push(`${labels(fixedNot)} ${fixedNot.length > 1 ? 'were' : 'was'} not done at first but fixed on the spot${notesAfter(fixedNot)}`);
+  if (openFix.length) flagged.push(`${labels(openFix)} still ${openFix.length > 1 ? 'need' : 'needs'} a fix${notesAfter(openFix)}`);
+  if (openNot.length) flagged.push(`${labels(openNot)} ${openNot.length > 1 ? 'were' : 'was'} not done${notesAfter(openNot)}`);
   if (flagged.length) parts.push(`${flagged.join('; ').replace(/^./, (c) => c.toUpperCase())}.`);
 
   parts.push(`Your ${WARRANTY_DAYS}-day warranty runs until ${r.warrantyEndText}, so raise anything still open before then.`);

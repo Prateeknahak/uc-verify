@@ -12,7 +12,7 @@
  * Key: GEMINI_API_KEY from the environment, or from a .env file in the repo root. It is never printed.
  * Behind an HTTPS proxy (e.g. a cloud sandbox that injects the key), run with NODE_USE_ENV_PROXY=1:
  * Node's built-in fetch ignores HTTPS_PROXY otherwise.
- * A fallback answer (no key, or every Gemini call failed) is retried once after 2 s; if it falls back
+ * A fallback answer (no key, or every Gemini call failed) is retried once after 5 s; if it falls back
  * again the case is marked "fallback" and does not count as an AI pass.
  */
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ import { build } from 'esbuild';
 
 const EVAL_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(EVAL_DIR, '..');
-const DELAY_MS = 2000;
+const DELAY_MS = 5000;
 const MAX_WORDS = 80;
 
 // ---------- args ----------
