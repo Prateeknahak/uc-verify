@@ -36,18 +36,10 @@ export interface Verification {
   summary?: SummaryResult;
 }
 
-/** Result of the optional copy to the demo "UC Quality Team" inbox (the prototype owner's own inbox). */
-export type CopyStatus =
-  | { kind: 'sent' }
-  | { kind: 'demo' }
-  | { kind: 'not_configured' }
-  | { kind: 'blocked' }
-  | { kind: 'error'; message: string };
-
 export type EmailStatus =
-  | { kind: 'sent'; to: string; at: number; copy?: CopyStatus }
-  | { kind: 'demo'; to: string; at: number; copy?: CopyStatus }
-  | { kind: 'error'; to: string; at: number; message: string; copy?: CopyStatus };
+  | { kind: 'sent'; to: string; at: number }
+  | { kind: 'demo'; to: string; at: number }
+  | { kind: 'error'; to: string; at: number; message: string };
 
 export interface Booking {
   id: string;

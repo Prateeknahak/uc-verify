@@ -30,12 +30,11 @@ Set these in **Netlify → Site configuration → Environment variables**, then 
 | `VITE_EMAILJS_SERVICE_ID` | Browser (EmailJS) | Demo mode: "Demo mode: email not actually sent" |
 | `VITE_EMAILJS_TEMPLATE_ID` | Browser (EmailJS) | Demo mode |
 | `VITE_EMAILJS_PUBLIC_KEY` | Browser (EmailJS) | Demo mode |
-| `VITE_DEMO_UC_INBOX` | Browser: the "UC Quality Team (demo inbox)" copy of the report | Copy is not sent, and the app says so |
 | `GEMINI_API_KEY` | Server only (Netlify Function) | Template summary instead of AI |
 | `GEMINI_MODEL` (optional) | Server only | Leave it unset to use the tested list: `gemini-3.1-flash-lite`, then `gemini-flash-lite-latest`, then `gemini-3.5-flash-lite`. If set, this model is tried first |
 
 Notes:
-- `VITE_DEMO_UC_INBOX` must be your own inbox. Any address on an `urbancompany`/`urbanclap` domain is refused in code. Because it is a `VITE_` variable it ends up in the public JS bundle.
+- Emails go only to the address the customer types in. Nothing is ever sent to Urban Company or the professional, and any `urbancompany`/`urbanclap` address is refused in code.
 - **EmailJS template**: set *To Email* to `{{to_email}}`, *Subject* to `{{subject}}`, and the body to `{{{message}}}` (triple braces, because it's HTML).
 - `GEMINI_API_KEY` is never sent to the browser.
 

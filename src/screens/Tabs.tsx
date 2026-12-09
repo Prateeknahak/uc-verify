@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore';
 import { formatDateTime, formatLong, formatMedium, todayISO } from '../lib/dates';
 import { routeForBooking, statusLabel } from '../lib/bookingRoute';
 import { buildIcs, downloadFile, googleCalendarUrl, reminderEvent } from '../lib/calendar';
-import { emailConfigured, demoInboxStatus } from '../lib/sendEmail';
+import { emailConfigured } from '../lib/sendEmail';
 import { BackButton, Button, Card, EmptyState, Field, IconTile, cx, inputCls } from '../components/ui';
 import { maskPhone } from './Auth';
 
@@ -217,12 +217,6 @@ export function Account() {
           <div className="flex items-center justify-between gap-3 p-4">
             <span className="text-[14px]">Email sending</span>
             <span className={cx('text-[13px] font-semibold', emailConfigured ? 'text-[#15803D]' : 'text-muted')}>{emailConfigured ? 'On' : 'Demo mode'}</span>
-          </div>
-          <div className="flex items-center justify-between gap-3 p-4">
-            <span className="text-[14px]">UC Quality Team copy</span>
-            <span className={cx('text-[13px] font-semibold', demoInboxStatus === 'ok' ? 'text-[#15803D]' : 'text-muted')}>
-              {demoInboxStatus === 'ok' ? 'Demo inbox set' : 'Not set'}
-            </span>
           </div>
         </Card>
 

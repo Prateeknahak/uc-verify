@@ -1,29 +1,13 @@
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, Loader2, Mail, RotateCcw } from 'lucide-react';
-import type { CopyStatus, EmailStatus } from '../store/types';
+import type { EmailStatus } from '../store/types';
 import { isValidEmail } from '../lib/email';
-import { sendDemoInboxCopy, sendEmail } from '../lib/sendEmail';
+import { sendEmail } from '../lib/sendEmail';
 import { Button, cx, inputCls } from './ui';
-
-function copyText(c: CopyStatus): { text: string; tone: 'good' | 'muted' | 'bad' } {
-  switch (c.kind) {
-    case 'sent':
-      return { text: 'Copy sent to the UC Quality Team demo inbox', tone: 'good' };
-    case 'demo':
-      return { text: 'Demo mode: copy to the demo inbox not actually sent', tone: 'muted' };
-    case 'not_configured':
-      return { text: 'Demo inbox not set up on this deployment, so no copy was sent', tone: 'muted' };
-    case 'blocked':
-      return { text: 'Copy not sent: the demo inbox is not allowed to be a real Urban Company address', tone: 'bad' };
-    case 'error':
-      return { text: `Copy to the demo inbox failed: ${c.message}`, tone: 'bad' };
-  }
-}
 
 /**
  * Email field + send button + honest status.
- * The main email goes only to the address typed here. With `withDemoCopy`, an optional copy goes
- * only to the prototype's demo inbox (VITE_DEMO_UC_INBOX), never to a real Urban Company address.
+ * The email goes only to the address typed here. Nothing is sent to Urban Company or the professional.
  */
 export function EmailBox({
   idPrefix,
@@ -33,7 +17,7 @@ export function EmailBox({
   build,
   onResult,
   disabled,
-  withDemoCopy,
+  note,
 }: {
   idPrefix: string;
   initialEmail: string;
@@ -42,10 +26,10 @@ export function EmailBox({
   build: () => { subject: string; html: string };
   onResult: (s: EmailStatus) => void;
   disabled?: boolean;
-  withDemoCopy?: boolean;
+  /** Small grey line under the email field. */
+  note?: string;
 }) {
   const [email, setEmail] = useState(initialEmail);
-  const [copy, setCopy] = useState(true);
   const [touched, setTouched] = useState(false);
   const [sending, setSending] = useState(false);
   const valid = isValidEmail(email);
@@ -57,11 +41,10 @@ export function EmailBox({
     setSending(true);
     const to = email.trim();
     const { subject, html } = build();
-    const [r, c] = await Promise.all([sendEmail(to, subject, html), withDemoCopy && copy ? sendDemoInboxCopy(subject, html) : Promise.resolve(undefined)]);
+    const r = await sendEmail(to, subject, html);
     setSending(false);
     const at = Date.now();
-    const copyStatus = c as CopyStatus | undefined;
-    onResult(r.kind === 'error' ? { kind: 'error', to, at, message: r.message, copy: copyStatus } : { kind: r.kind, to, at, copy: copyStatus });
+    onResult(r.kind === 'error' ? { kind: 'error', to, at, message: r.message } : { kind: r.kind, to, at });
   };
 
   return (
@@ -82,23 +65,7 @@ export function EmailBox({
         aria-invalid={!!error}
       />
       {error && <p className="mt-1 text-[13px] text-[#B91C1C]">{error}</p>}
-
-      {withDemoCopy && (
-        <div className="mt-3 rounded-xl bg-[#F8F8F8] p-3">
-          <label className="tap flex min-h-[44px] cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={copy}
-              onChange={(e) => setCopy(e.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-brand"
-            />
-            <span className="text-[14px] font-medium leading-snug">Also send a copy to UC Quality Team (demo inbox)</span>
-          </label>
-          <p className="ml-8 text-[12px] leading-snug text-muted">
-            In the real app this would reach Urban Company’s quality team. In this prototype it goes to a demo inbox.
-          </p>
-        </div>
-      )}
+      {note && <p className="mt-1.5 text-[12px] leading-snug text-muted">{note}</p>}
 
       <Button block variant="secondary" className="mt-3" onClick={send} disabled={sending || disabled}>
         {sending ? <Loader2 size={18} className="animate-spin" /> : <Mail size={18} />}
@@ -139,18 +106,6 @@ export function EmailBox({
                     <RotateCcw size={14} /> Retry
                   </button>
                 </>
-              )}
-              {status.copy && (
-                <p
-                  className={cx(
-                    'mt-1 text-[12px]',
-                    copyText(status.copy).tone === 'good' && 'text-[#166534]',
-                    copyText(status.copy).tone === 'muted' && 'text-[#5C5C5C]',
-                    copyText(status.copy).tone === 'bad' && 'text-[#991B1B]',
-                  )}
-                >
-                  {copyText(status.copy).text}
-                </p>
               )}
             </div>
           </div>

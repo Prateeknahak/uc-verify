@@ -268,7 +268,7 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
             initialEmail={booking.email?.to ?? profileEmail}
             status={booking.email}
             buttonLabel="Email me this report"
-            withDemoCopy
+            note="Sent only to you. We never message Urban Company or the professional."
             build={() => ({
               subject: `Your ${report.serviceName} report · ${report.serviceDateText}`,
               html: reportEmailHtml(report, summary?.text ?? templateSummary(report)),
