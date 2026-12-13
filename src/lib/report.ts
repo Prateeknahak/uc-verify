@@ -104,12 +104,12 @@ export function notesToTranslate(b: Booking): { id: string; text: string }[] {
 const sameText = (a: string, b: string) => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /**
- * How to show a note: the English, plus the customer's original underneath when it differs.
- * Without a translation (or when the note was already English) only the original is shown.
+ * How to show a note: only the English translation. Without one (translation failed, or the note was
+ * already English) the customer's text is shown as typed. The original stays stored on the report.
  */
-export function noteDisplay(original: string, english?: string): { main: string; original?: string } {
-  if (!english || sameText(english, original)) return { main: original };
-  return { main: english, original };
+export function noteDisplay(original: string, english?: string): { main: string; translated: boolean } {
+  if (!english || sameText(english, original)) return { main: original, translated: false };
+  return { main: english, translated: true };
 }
 
 /** The summary text to show: a template summary is rebuilt so it picks up English notes translated later. */
@@ -263,9 +263,7 @@ const EMAIL_FOOTER =
 
 function emailNote(original: string, english?: string): string {
   const d = noteDisplay(original, english);
-  return `<br><span style="color:#404040;font-size:13px;">${esc(d.main)}</span>${
-    d.original ? `<br><span style="color:#757575;font-size:12px;">customer wrote: “${esc(d.original)}”</span>` : ''
-  }`;
+  return `<br><span style="color:#404040;font-size:13px;">${esc(d.main)}</span>`;
 }
 
 export function reportEmailHtml(r: ReportData, summary: string): string {
@@ -303,9 +301,7 @@ export function reportEmailHtml(r: ReportData, summary: string): string {
     .map(([k, val]) => `<tr><td style="padding:4px 0;color:#757575;width:130px;">${esc(k)}</td><td style="padding:4px 0;font-weight:600;">${esc(val)}</td></tr>`)
     .join('')}</table>
 <table style="width:100%;border-collapse:collapse;">${rows}</table>
-${r.ratings?.comment ? `<p style="font-size:14px;margin:16px 0 0;"><strong>Your comment:</strong> ${esc(noteDisplay(r.ratings.comment, r.ratings.commentEnglish).main)}${
-    noteDisplay(r.ratings.comment, r.ratings.commentEnglish).original ? `<br><span style="color:#757575;font-size:12px;">customer wrote: “${esc(r.ratings.comment)}”</span>` : ''
-  }</p>` : ''}
+${r.ratings?.comment ? `<p style="font-size:14px;margin:16px 0 0;"><strong>Your comment:</strong> ${esc(noteDisplay(r.ratings.comment, r.ratings.commentEnglish).main)}</p>` : ''}
 ${EMAIL_FOOTER}
 </div>`;
 }

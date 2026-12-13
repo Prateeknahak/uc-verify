@@ -324,14 +324,13 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
   );
 }
 
-/** A customer note: the English in normal text, then what they actually wrote (only when it differs). */
+/** A customer note: only the English translation, or the customer's own text (quoted) when there is none. */
 function Note({ original, english, quoted }: { original: string; english?: string; /** larger text, for the rating comment */ quoted?: boolean }) {
   const d = noteDisplay(original, english);
   return (
     <span className="mt-0.5 block">
       {/* The customer's own words are quoted; an English translation is not. */}
-      <span className={cx('block break-words', quoted ? 'text-[14px] text-ink' : 'text-[13px] text-[#404040]')}>{d.original ? d.main : `“${d.main}”`}</span>
-      {d.original && <span className="mt-0.5 block break-words text-[12px] text-muted">customer wrote: “{d.original}”</span>}
+      <span className={cx('block break-words', quoted ? 'text-[14px] text-ink' : 'text-[13px] text-[#404040]')}>{d.translated ? d.main : `“${d.main}”`}</span>
     </span>
   );
 }
