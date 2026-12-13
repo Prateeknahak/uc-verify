@@ -7,12 +7,14 @@ import type {
   EmailStatus,
   ItemAnswer,
   LeaveValue,
+  NoteTranslation,
   Profile,
   Ratings,
   Reminder,
   Session,
   SummaryResult,
 } from './types';
+import { reportNotes } from '../lib/report';
 
 const SAMPLE_ADDRESS: Address = {
   id: 'addr-sample',
@@ -60,6 +62,7 @@ interface State {
   completeVerification: (id: string) => void;
   skipVerification: (id: string) => void;
   setSummary: (id: string, summary: SummaryResult) => void;
+  setNoteTranslations: (id: string, translations: Record<string, NoteTranslation>) => void;
   setEmailStatus: (id: string, status: EmailStatus) => void;
 
   saveReminder: (r: Reminder) => void;
@@ -206,6 +209,16 @@ export const useStore = create<State>()(
           patchBooking(id, (b) =>
             b.verification && (summary.rev ?? 0) === (b.verification.rev ?? 0) ? { ...b, verification: { ...b.verification, summary } } : b,
           ),
+
+        // Keep only translations whose original still matches the note (a note edited meanwhile is ignored).
+        setNoteTranslations: (id, translations) =>
+          patchBooking(id, (b) => {
+            if (!b.verification) return b;
+            const current = new Map(reportNotes(b).map((n) => [n.id, n.text]));
+            const fresh = Object.fromEntries(Object.entries(translations).filter(([k, t]) => current.get(k) === t.original && t.english.trim()));
+            if (!Object.keys(fresh).length) return b;
+            return { ...b, verification: { ...b.verification, notesEnglish: { ...b.verification.notesEnglish, ...fresh } } };
+          }),
 
         setEmailStatus: (id, status) => {
           patchBooking(id, (b) => ({ ...b, email: status }));

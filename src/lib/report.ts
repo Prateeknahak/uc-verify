@@ -11,6 +11,8 @@ export interface ReportRow {
   result: string;
   tone: Tone;
   comment?: string;
+  /** AI English version of `comment`, when translated. */
+  commentEnglish?: string;
 }
 
 export interface ReportItem {
@@ -18,6 +20,7 @@ export interface ReportItem {
   answer: 'done' | 'fix' | 'notdone' | 'unanswered';
   fixedOnSpot: boolean;
   comment?: string;
+  commentEnglish?: string;
 }
 
 export interface ReportData {
@@ -40,7 +43,7 @@ export interface ReportData {
   items: ReportItem[];
   rows: ReportRow[];
   leave: { label: string; answer: LeaveValue | 'unanswered' }[];
-  ratings?: { overall: number; quality: number; professional: number; comment: string };
+  ratings?: { overall: number; quality: number; professional: number; comment: string; commentEnglish?: string };
   counts: { done: number; fix: number; notdone: number; fixedOnSpot: number; total: number };
 }
 
@@ -75,6 +78,46 @@ function timeRows(startedAt?: number, finishedAt?: number): [string, string][] {
   return rows;
 }
 
+export const RATING_NOTE_ID = 'rating';
+
+/** The customer's notes as shown on the report (id = checklist item id, or "rating"). These are what gets translated. */
+export function reportNotes(b: Booking): { id: string; text: string }[] {
+  const v = b.verification;
+  if (!v) return [];
+  const notes: { id: string; text: string }[] = [];
+  for (const c of getChecklist(b.serviceId)) {
+    const a = v.answers[c.id];
+    const text = a?.value !== 'done' ? a?.comment?.trim() : '';
+    if (text) notes.push({ id: c.id, text });
+  }
+  const rc = v.ratings?.comment?.trim();
+  if (rc) notes.push({ id: RATING_NOTE_ID, text: rc });
+  return notes;
+}
+
+/** Notes that have no translation yet, or were edited since they were translated. */
+export function notesToTranslate(b: Booking): { id: string; text: string }[] {
+  const done = b.verification?.notesEnglish ?? {};
+  return reportNotes(b).filter((n) => done[n.id]?.original !== n.text);
+}
+
+const sameText = (a: string, b: string) => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * How to show a note: the English, plus the customer's original underneath when it differs.
+ * Without a translation (or when the note was already English) only the original is shown.
+ */
+export function noteDisplay(original: string, english?: string): { main: string; original?: string } {
+  if (!english || sameText(english, original)) return { main: original };
+  return { main: english, original };
+}
+
+/** The summary text to show: a template summary is rebuilt so it picks up English notes translated later. */
+export function summaryTextFor(r: ReportData, summary?: SummaryResult): string {
+  if (!summary || summary.source === 'template') return templateSummary(r);
+  return summary.text;
+}
+
 /** The stored summary, but only if it was written for the current answers. */
 export function currentSummary(b: Booking): SummaryResult | undefined {
   const v = b.verification;
@@ -88,26 +131,34 @@ export function buildReport(b: Booking): ReportData {
   const checklist = getChecklist(b.serviceId);
   const v = b.verification;
   const answers = v?.answers ?? {};
+  const english = (id: string, text?: string) => {
+    const t = v?.notesEnglish?.[id];
+    return text && t && t.original === text ? t.english : undefined;
+  };
 
   const items: ReportItem[] = checklist.map((c) => {
     const a = answers[c.id];
+    // Comments belong to flagged items; a stale comment on an item now marked done is ignored.
+    const comment = a?.value && a.value !== 'done' ? a.comment?.trim() || undefined : undefined;
     return {
       label: c.label,
       answer: a?.value ?? 'unanswered',
       fixedOnSpot: !!a?.fixedOnSpot && a?.value !== 'done',
-      // Comments belong to flagged items; a stale comment on an item now marked done is ignored.
-      comment: a?.value && a.value !== 'done' ? a.comment?.trim() || undefined : undefined,
+      comment,
+      commentEnglish: english(c.id, comment),
     };
   });
 
   const rows: ReportRow[] = checklist.map((c) => {
     const r = itemResult(answers[c.id]);
+    const comment = answers[c.id]?.value !== 'done' ? answers[c.id]?.comment?.trim() || undefined : undefined;
     return {
       section: c.section === 'tasks' ? 'A. Tasks done' : 'B. Quality check',
       label: c.label,
       result: r.text,
       tone: r.tone,
-      comment: answers[c.id]?.value !== 'done' ? answers[c.id]?.comment?.trim() || undefined : undefined,
+      comment,
+      commentEnglish: english(c.id, comment),
     };
   });
 
@@ -144,7 +195,7 @@ export function buildReport(b: Booking): ReportData {
     items,
     rows,
     leave,
-    ratings: v?.ratings,
+    ratings: v?.ratings ? { ...v.ratings, commentEnglish: english(RATING_NOTE_ID, v.ratings.comment?.trim()) } : undefined,
     counts,
   };
 }
@@ -156,8 +207,9 @@ const joinList = (xs: string[]) =>
 const notesAfter = (xs: ReportItem[]) => {
   const noted = xs.filter((i) => i.comment);
   if (!noted.length) return '';
-  if (xs.length === 1) return ` (your note: "${noted[0].comment}")`;
-  return ` (your notes: ${noted.map((i) => `${i.label}: "${i.comment}"`).join('; ')})`;
+  const note = (i: ReportItem) => i.commentEnglish || i.comment;
+  if (xs.length === 1) return ` (your note: "${note(noted[0])}")`;
+  return ` (your notes: ${noted.map((i) => `${i.label}: "${note(i)}"`).join('; ')})`;
 };
 const labels = (xs: ReportItem[]) => joinList(xs.map((i) => i.label));
 
@@ -197,7 +249,7 @@ export function summaryPayload(r: ReportData) {
     warrantyEnd: r.warrantyEndText,
     items: r.items.map((i) => ({ label: i.label, answer: i.answer, fixedOnSpot: i.fixedOnSpot, comment: i.comment ?? '' })),
     beforeTheyLeave: r.leave,
-    ratings: r.ratings ?? null,
+    ratings: r.ratings ? { overall: r.ratings.overall, quality: r.ratings.quality, professional: r.ratings.professional, comment: r.ratings.comment } : null,
   };
 }
 
@@ -208,6 +260,13 @@ const TONE_COLOR: Record<Tone, string> = { good: '#15803D', warn: '#A16207', bad
 
 const EMAIL_FOOTER =
   '<p style="margin:24px 0 0;font-size:12px;color:#757575;">Concept prototype · Not affiliated with Urban Company. This email was sent to the address you entered in the prototype.</p>';
+
+function emailNote(original: string, english?: string): string {
+  const d = noteDisplay(original, english);
+  return `<br><span style="color:#404040;font-size:13px;">${esc(d.main)}</span>${
+    d.original ? `<br><span style="color:#757575;font-size:12px;">customer wrote: “${esc(d.original)}”</span>` : ''
+  }`;
+}
 
 export function reportEmailHtml(r: ReportData, summary: string): string {
   const meta: [string, string][] = [
@@ -231,7 +290,7 @@ export function reportEmailHtml(r: ReportData, summary: string): string {
           : '';
       lastSection = row.section;
       return `${head}<tr><td style="padding:8px 8px 8px 0;border-top:1px solid #E8E8E8;font-size:14px;color:#0F0F0F;">${esc(row.label)}${
-        row.comment ? `<br><span style="color:#757575;font-size:12px;">“${esc(row.comment)}”</span>` : ''
+        row.comment ? emailNote(row.comment, row.commentEnglish) : ''
       }</td><td style="padding:8px 0;border-top:1px solid #E8E8E8;font-size:13px;font-weight:600;color:${TONE_COLOR[row.tone]};text-align:right;white-space:nowrap;">${esc(row.result)}</td></tr>`;
     })
     .join('');
@@ -244,7 +303,9 @@ export function reportEmailHtml(r: ReportData, summary: string): string {
     .map(([k, val]) => `<tr><td style="padding:4px 0;color:#757575;width:130px;">${esc(k)}</td><td style="padding:4px 0;font-weight:600;">${esc(val)}</td></tr>`)
     .join('')}</table>
 <table style="width:100%;border-collapse:collapse;">${rows}</table>
-${r.ratings?.comment ? `<p style="font-size:14px;margin:16px 0 0;"><strong>Your comment:</strong> ${esc(r.ratings.comment)}</p>` : ''}
+${r.ratings?.comment ? `<p style="font-size:14px;margin:16px 0 0;"><strong>Your comment:</strong> ${esc(noteDisplay(r.ratings.comment, r.ratings.commentEnglish).main)}${
+    noteDisplay(r.ratings.comment, r.ratings.commentEnglish).original ? `<br><span style="color:#757575;font-size:12px;">customer wrote: “${esc(r.ratings.comment)}”</span>` : ''
+  }</p>` : ''}
 ${EMAIL_FOOTER}
 </div>`;
 }

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, Download, FileText, House, Loader2 } from 'lucide-react';
 import { useBooking, useStore } from '../store/useStore';
 import { formatLong } from '../lib/dates';
-import { buildReport, currentSummary, templateSummary } from '../lib/report';
+import { buildReport, currentSummary, summaryTextFor } from '../lib/report';
 import type { Booking, Reminder } from '../store/types';
 import { BackButton, Button, Card, StickyCTA, TopBar, cx } from '../components/ui';
 import { ServiceHeader } from '../components/ServiceHeader';
@@ -106,7 +106,8 @@ export function Done() {
     try {
       const report = buildReport(booking);
       const { downloadReportPdf } = await import('../lib/pdf');
-      await downloadReportPdf(report, currentSummary(booking) ?? { text: templateSummary(report), source: 'template' });
+      const current = currentSummary(booking);
+      await downloadReportPdf(report, { text: summaryTextFor(report, current), source: current?.source ?? 'template' });
     } finally {
       setBusy(false);
     }

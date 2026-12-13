@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Download, Loader2, PencilLine, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { useBooking, useStore } from '../store/useStore';
-import { buildReport, currentSummary, reportEmailHtml, templateSummary, type Tone } from '../lib/report';
+import { buildReport, currentSummary, noteDisplay, notesToTranslate, reportEmailHtml, summaryTextFor, type Tone } from '../lib/report';
 import { fetchSummary } from '../lib/summary';
+import { fetchTranslations } from '../lib/translate';
 import { formatMedium } from '../lib/dates';
 import { Button, Card, DemoTag, Skeleton, StickyCTA, TopBar, cx } from '../components/ui';
 import { EmailBox } from '../components/EmailBox';
@@ -26,6 +27,7 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
   const booking = useBooking(id);
   const navigate = useNavigate();
   const setSummary = useStore((s) => s.setSummary);
+  const setNoteTranslations = useStore((s) => s.setNoteTranslations);
   const setEmailStatus = useStore((s) => s.setEmailStatus);
   const profileEmail = useStore((s) => s.profile.email);
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -49,6 +51,21 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [booking?.id, verified, rev, !!summary]);
 
+  // Put the customer's notes into English once; only new or edited notes are sent. On failure the originals stay.
+  const pending = booking && verified ? notesToTranslate(booking) : [];
+  const pendingKey = pending.map((n) => `${n.id}\u0000${n.text}`).join('\u0001');
+  useEffect(() => {
+    if (!booking || !pending.length) return;
+    let cancelled = false;
+    fetchTranslations(pending).then((t) => {
+      if (!cancelled && t) setNoteTranslations(booking.id, t);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booking?.id, pendingKey]);
+
   if (!booking || !report) return <NotFound what="report" />;
   if (!verified) {
     return (
@@ -69,13 +86,13 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
     );
   }
 
-  const summaryText = summary?.text ?? '';
+  const summaryText = summary ? summaryTextFor(report, summary) : '';
   const downloadPdf = async () => {
     setPdfBusy(true);
     setPdfError('');
     try {
       const { downloadReportPdf } = await import('../lib/pdf');
-      await downloadReportPdf(report, summary ?? { text: templateSummary(report), source: 'template' });
+      await downloadReportPdf(report, { text: summaryTextFor(report, summary), source: summary?.source ?? 'template' });
     } catch {
       setPdfError('Could not create the PDF. Please try again.');
     } finally {
@@ -219,7 +236,7 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
                   <tr key={i} className="border-t border-line first:border-t-0">
                     <td className="py-3 pl-4 pr-2 align-top text-[14px]">
                       {row.label}
-                      {row.comment && <span className="mt-0.5 block text-[12px] text-muted">“{row.comment}”</span>}
+                      {row.comment && <Note original={row.comment} english={row.commentEnglish} />}
                     </td>
                     <td className={cx('py-3 pl-2 pr-4 text-right align-top text-[13px] font-semibold', TONE_CLS[row.tone])}>{row.result}</td>
                   </tr>,
@@ -250,7 +267,11 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
                 </div>
               ))}
             </div>
-            {report.ratings.comment && <p className="mt-3 rounded-xl bg-[#F8F8F8] p-3 text-[14px]">“{report.ratings.comment}”</p>}
+            {report.ratings.comment && (
+              <div className="mt-3 rounded-xl bg-[#F8F8F8] p-3 text-[14px]">
+                <Note original={report.ratings.comment} english={report.ratings.commentEnglish} quoted />
+              </div>
+            )}
           </Card>
         )}
 
@@ -271,7 +292,7 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
             note="Sent only to you. We never message Urban Company or the professional."
             build={() => ({
               subject: `Your ${report.serviceName} report · ${report.serviceDateText}`,
-              html: reportEmailHtml(report, summary?.text ?? templateSummary(report)),
+              html: reportEmailHtml(report, summaryTextFor(report, summary)),
             })}
             onResult={(s) => setEmailStatus(booking.id, s)}
           />
@@ -300,5 +321,17 @@ export default function Report({ mode = 'final' }: { mode?: 'review' | 'final' }
         )}
       </StickyCTA>
     </div>
+  );
+}
+
+/** A customer note: the English in normal text, then what they actually wrote (only when it differs). */
+function Note({ original, english, quoted }: { original: string; english?: string; /** larger text, for the rating comment */ quoted?: boolean }) {
+  const d = noteDisplay(original, english);
+  return (
+    <span className="mt-0.5 block">
+      {/* The customer's own words are quoted; an English translation is not. */}
+      <span className={cx('block break-words', quoted ? 'text-[14px] text-ink' : 'text-[13px] text-[#404040]')}>{d.original ? d.main : `“${d.main}”`}</span>
+      {d.original && <span className="mt-0.5 block break-words text-[12px] text-muted">customer wrote: “{d.original}”</span>}
+    </span>
   );
 }

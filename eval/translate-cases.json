@@ -1,0 +1,24 @@
+{
+  "about": [
+    "8 customer notes for netlify/functions/translate.ts: 5 Hinglish (Latin script), 1 Hindi (Devanagari), 2 already English.",
+    "All 8 go in ONE request, the way the app sends a report's notes.",
+    "must_mention: every group must have at least one word that appears in the English (meaning kept).",
+    "Numbers check: the English has exactly the same digits as the original (none added, none dropped or spelled out). English notes must come back unchanged."
+  ],
+  "cases": [
+    { "id": "1", "lang": "hinglish", "text": "Flushed but gas bharna hai wo miss ho gaya hai",
+      "must_mention": [["flush"], ["gas"], ["fill", "refill", "top"], ["miss", "forgot", "skipped", "not done"]] },
+    { "id": "2", "lang": "hinglish", "text": "tank mein abhi bhi thoda kachra dikh raha hai",
+      "must_mention": [["tank"], ["still"], ["dirt", "debris", "garbage", "waste", "dust", "sediment", "particles"], ["visible", "see", "seen"]] },
+    { "id": "3", "lang": "hinglish", "text": "pro bola gas thoda kam hai, cooling slow hai abhi bhi",
+      "must_mention": [["pro", "professional", "technician"], ["said", "told"], ["gas"], ["low", "less"], ["cool"], ["slow"], ["still"]] },
+    { "id": "4", "lang": "hinglish", "text": "chimney ka kaam nahi kiya, bola alag service hai",
+      "must_mention": [["chimney"], ["not", "didn"], ["said", "told"], ["separate", "different"]] },
+    { "id": "5", "lang": "hinglish", "text": "Voltas AC ka filter 2 baar saaf kiya par abhi bhi smell aa rahi hai",
+      "must_mention": [["Voltas"], ["AC"], ["filter"], ["clean"], ["smell", "odor", "odour"], ["still"]] },
+    { "id": "6", "lang": "devanagari", "text": "नल से अभी भी पानी टपक रहा है",
+      "must_mention": [["tap", "faucet"], ["water"], ["drip", "leak"], ["still"]] },
+    { "id": "7", "lang": "english", "text": "Corner tiles still have black marks" },
+    { "id": "8", "lang": "english", "text": "Tea stain on left seat is still visible" }
+  ]
+}

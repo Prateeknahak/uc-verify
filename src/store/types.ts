@@ -23,6 +23,12 @@ export interface SummaryResult {
   rev?: number;
 }
 
+/** An AI English translation of one customer note, kept with the exact text it was made from. */
+export interface NoteTranslation {
+  original: string;
+  english: string;
+}
+
 export interface Verification {
   status: 'in_progress' | 'verified' | 'skipped';
   answers: Record<string, ItemAnswer>;
@@ -34,6 +40,11 @@ export interface Verification {
   /** Bumped on every edit so a stale AI summary is never shown for newer answers. */
   rev?: number;
   summary?: SummaryResult;
+  /**
+   * English versions of the customer's notes, keyed by checklist item id or "rating".
+   * An entry only counts while its `original` still matches the note, so an edited note is re-translated.
+   */
+  notesEnglish?: Record<string, NoteTranslation>;
 }
 
 export type EmailStatus =
